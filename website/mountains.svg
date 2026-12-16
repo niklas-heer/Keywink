@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="730" viewBox="0 0 1000 730">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#6e6dcc"/><stop offset=".34" stop-color="#d396da"/><stop offset=".59" stop-color="#ffc0a3"/><stop offset="1" stop-color="#ffd6bc"/>
+    </linearGradient>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#091335"/><stop offset=".40" stop-color="#314a86"/><stop offset=".78" stop-color="#55b5bf"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fff5c8" stop-opacity=".85"/><stop offset=".84" stop-color="#fff5c8" stop-opacity="0"/></radialGradient>
+    <path id="pine" d="M0 0l-4 9 2-1-5 10 4-2-7 12 6-2-8 13 10-2v7h4v-7l10 2-8-13 6 2-7-12 4 2-5-10 2 1z"/>
+    <g id="trees">
+      <use href="#pine" x="0" y="12"/><use href="#pine" x="14" y="0"/><use href="#pine" x="28" y="18"/><use href="#pine" x="37" y="3"/><use href="#pine" x="52" y="10"/><use href="#pine" x="62" y="18"/>
+      <path d="M0 41h67v22H0z"/>
+    </g>
+    <pattern id="stars" width="304" height="205" patternUnits="userSpaceOnUse"><path d="M12 48h2m93-22h3m12 128h1m122-50h2m-42 63h3m-12-104h2m-135 35h3m-24 58h2m110-60h2m115-82h4" stroke="#fff" stroke-width="2"/><path fill="#fff" d="M183 129l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></pattern>
+  </defs>
+  <g id="day">
+    <rect width="1000" height="730" fill="url(#sky)"/>
+    <circle cx="804" cy="210" r="220" fill="url(#glow)"/>
+    <circle cx="804" cy="210" r="59" fill="#fff2c2"/>
+    <path fill="#ffe1cf" opacity=".58" d="M560 168q25-4 51-3 15-12 47-4 20-10 34-4 20-2 31 5l98 6zm115 108 57-8 38 1q8-11 38-5l11-3q32-23 75-6 28-4 39 5l91 7v9zM0 224h190l-59-6q-23-14-55-8-41-22-76-9zM114 140h283l-53-4q-26-12-53-7-12-11-46-10-48-27-87 10z"/>
+    <path d="M122 187q8-4 15 3 2-9 13-9m-64-10q6-2 10 2 2-7 7-7m66-4q5-1 9 2 4-5 11-5" fill="none" stroke="#543e85" stroke-width="3"/>
+  </g>
+  <g id="night">
+    <rect width="1000" height="730" fill="url(#dusk)"/>
+    <rect width="1000" height="380" fill="url(#stars)" opacity=".8"/>
+    <circle cx="804" cy="210" r="215" fill="url(#glow)" opacity=".19"/>
+    <path d="M834 161a56 56 0 1 1-80 68 55 55 0 0 0 80-68Z" fill="#ffefc7"/>
+  </g>
+  <g id="ridges">
+    <path fill="#b37dc1" d="M0 307l110 24 93-62 111 42 46 32 156-37 120 68 115-28 58-43 50 22 114-36 27 9v432H0z"/>
+    <path fill="#f3b3bd" d="M203 269l-22 32-23 8-24 7zm606 34-5 10-27 21 52-14 28 5zm164-14-41 24 17-17z"/>
+    <path fill="#805eb1" d="M0 251l29 11 80 46 34 8 66 64 191 58 193-41 70-22 50 12 36-9 81-24 42 2 80-40 48 9v405H0z"/>
+    <path fill="#51479c" d="M0 341l25 9 43 2 116 69 60 17 200 65 197-53 137-6 129-48 53-29 40-6v369H0z"/>
+    <path fill="#323c7e" d="M0 436l111 17 129 63 88 17 162 44 311-92 112-21 87-50v316H0z"/>
+    <path fill="#252864" d="m0 491 66 5 117 44 206 57 51 24 160-25 256-84 144-39v257H0z"/>
+    <g fill="#191f4c">
+      <path d="m0 519 285 104 153 38 269-54 185-72 108-27v222H0z"/>
+      <use href="#trees" transform="translate(-10 416) scale(2.8) rotate(16)"/>
+      <use href="#trees" transform="translate(122 495) scale(2) rotate(17)"/>
+      <use href="#trees" transform="translate(225 551) scale(1.7) rotate(12)"/>
+      <use href="#trees" transform="translate(299 596) scale(1.1) rotate(12)"/>
+      <use href="#trees" transform="translate(669 582) rotate(-17)"/>
+      <use href="#trees" transform="translate(722 544) scale(1.6) rotate(-14)"/>
+      <use href="#trees" transform="translate(816 492) scale(2.1) rotate(-10)"/>
+      <use href="#trees" transform="translate(899 409) scale(3) rotate(-16)"/>
+    </g>
+  </g>
+</svg>

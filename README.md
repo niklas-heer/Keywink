@@ -6,6 +6,8 @@
 
 A native macOS command launcher driven by memorable key sequences. Press one shortcut, then type a few letters, and Keywink opens apps, URLs, folders, or runs commands. A compact on-screen guide shows what each key does, so you never have to memorise a shortcut table.
 
+[Try the Key Guide in your browser](https://keywink.nheer.io/#demo) on a sample macOS or Omarchy desktop. The [site guide](website/README.md) covers the demo and how to build it.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/key-guide-dark.png">
@@ -28,11 +30,11 @@ Keywink is an independent fork of [Leader Key](https://github.com/mikker/LeaderK
 
 ## Install
 
-Download the latest `Keywink-<version>.zip` from [Releases](https://github.com/niklas-heer/Keywink/releases), unzip it, and move `Keywink.app` to Applications. Keywink runs as a menu bar item.
+Run `brew install --cask niklas-heer/tap/keywink` or download the latest `Keywink-<version>.zip` from [Releases](https://github.com/niklas-heer/Keywink/releases), unzip it, and move `Keywink.app` to Applications. Keywink runs as a menu bar item.
 
 Releases are signed with a Developer ID certificate and notarized by Apple, so the app opens without extra steps. Verify downloads against the `.sha256` file attached to each release. Keywink checks GitHub Releases for updates and offers to install them; **Check for Updates…** in the menu bar runs the check right away.
 
-Keywink requires macOS 13 Ventura or later and runs natively on Apple Silicon and Intel. There is no Homebrew cask yet.
+Keywink requires macOS 13 Ventura or later and runs natively on Apple Silicon and Intel.
 
 ## Quick start
 

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keywink · A keyboard launcher for macOS and Omarchy</title>
+  <meta name="description" content="Open Terminal with O then T. Try Keywink's keyboard guide on two sample desktops and take the shortcuts with you.">
+  <link rel="canonical" href="https://keywink.nheer.io/">
+  <meta property="og:url" content="https://keywink.nheer.io/">
+  <meta property="og:title" content="Keywink · Launch apps by letter">
+  <meta property="og:description" content="Try a keyboard launcher for macOS and Omarchy on two simulated desktops.">
+  <meta property="og:image" content="https://keywink.nheer.io/key-guide-dark.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/icon.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="/"><img src="/icon.png" alt="" width="50" height="50">Keywink</a>
+    <nav aria-label="On this page">
+      <a href="#shortcuts">Shortcuts</a>
+      <a class="pill" href="#install">Get Keywink <span aria-hidden="true">↓</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="wrap hero" id="demo" tabindex="-1" aria-labelledby="headline" data-desktop="mac">
+      <div class="intro">
+        <h1 id="headline">Launch apps <br><em>by letter.</em></h1>
+        <p>One shortcut opens Keywink. The guide shows you which key to press next.</p>
+        <div class="interactive">
+          <div class="lesson">
+            <div class="keys">
+              <button id="first" aria-label="O, open the Open group">O</button>
+              <svg width="32" height="20" viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 10h28m-8-8 8 8-8 8"/></svg>
+              <button id="second" aria-label="T, open Terminal" aria-disabled="true">T</button>
+            </div>
+            <p id="prompt">Try O then T to open Terminal.</p>
+          </div>
+          <p class="hint" id="hint">Tap the keys or focus the guide to type.</p>
+        </div>
+        <noscript>Turn on JavaScript to try the keyboard guide.</noscript>
+      </div>
+      <div class="simulator">
+        <div class="bar interactive">
+          <div class="platform" role="group" aria-label="Choose desktop">
+            <button data-os="mac" aria-pressed="true">macOS</button>
+            <button data-os="linux" aria-pressed="false">Omarchy</button>
+          </div>
+          <button id="reset"><span aria-hidden="true">↺</span> Reset</button>
+        </div>
+        <div class="screen" role="group" tabindex="0" aria-label="Simulated desktop. Keyboard shortcuts work here." aria-describedby="hint">
+          <div class="menubar" aria-hidden="true">
+            <b class="mac">◆ &nbsp; <span id="active">Finder</span> <span class="menus"> &nbsp; File &nbsp; Edit &nbsp; View &nbsp; Go</span></b>
+            <b class="linux">⌘ &nbsp; <span>1</span> &nbsp;2 &nbsp;3 &nbsp;4 &nbsp;5</b>
+            <span class="indicators">
+              <svg width="54" height="16" viewBox="0 0 54 16" stroke="currentColor" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M1 5q8-7 16 0M4 8q5-4 10 0M7 11q2-2 4 0"/><rect x="30" y="3" width="18" height="10" rx="2"/><path d="M51 6v4M33 8h11" stroke-width="4"/></svg>
+              09:41
+            </span>
+          </div>
+          <div class="stage">
+            <noscript><img src="/key-guide-dark.png" alt="The macOS guide lists keys beside each app and group."></noscript>
+            <div id="window" hidden></div>
+            <div id="guide" hidden>
+              <div class="path">
+                <button id="back" aria-label="Back one group" hidden>‹</button>
+                <span>$ keywink</span><strong id="group"></strong>
+                <button id="dismiss" aria-label="Dismiss guide">esc</button>
+              </div>
+              <div id="items"></div>
+            </div>
+            <button id="reopen" hidden>Open Key Guide <kbd>↵</kbd></button>
+          </div>
+          <div class="dock mac" aria-hidden="true">
+            <i>◈</i><i>✺</i><i>✉</i><i>❖</i><i>›_</i><img alt="" width="30" height="30" src="/icon.png">
+          </div>
+        </div>
+        <div class="status">
+          <p id="notice" role="status">The guide is open. Pick a row or press its key.</p>
+          <p>Simulated desktop</p>
+        </div>
+      </div>
+    </section>
+    <section id="shortcuts" aria-labelledby="shortcut-title">
+      <div class="wrap split">
+        <div>
+          <h2 id="shortcut-title">Keep the same keys.</h2>
+          <p>Both apps read the same JSON format. Change the path to Terminal for your desktop and keep the rest of the shortcuts.</p>
+          <p>Try <kbd>S</kbd> then <kbd>E</kbd> in the <a href="#demo" id="try-snippet">demo</a>. On macOS, Keywink types the email address into your app. On Omarchy, it copies the address for you to paste.</p>
+          <p class="fine">The demo uses sample shortcuts. It never opens real apps or touches your clipboard.</p>
+        </div>
+        <div class="example">
+          <div class="file-title"><span>config.json</span><span>Snippets / Email address</span></div>
+          <pre><code>{
+  <span>"key"</span>: "e",
+  <span>"label"</span>: "Email address",
+  <span>"type"</span>: "text",
+  <span>"value"</span>: "hello@example.com"
+}</code></pre>
+          <div class="downloads">Download examples
+            <a href="/keywink-mac.json" download>macOS ↓</a>
+            <a href="/keywink-linux.json" download>Omarchy ↓</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="install" class="wrap" aria-labelledby="get">
+      <h2 id="get">Get Keywink</h2>
+      <div class="installs">
+        <article>
+          <h3>macOS <small>13 or later</small></h3>
+          <p>Install with Homebrew or <a data-event="install-mac" href="https://github.com/niklas-heer/Keywink/releases/latest">download the app</a>. Open Settings from the menu bar and record your first shortcut under General.</p>
+          <div class="command"><code>brew install --cask niklas-heer/tap/keywink</code><button hidden data-copy="install-mac" aria-label="Copy macOS command">Copy</button></div>
+          <a data-event="github" href="https://github.com/niklas-heer/Keywink">Keywink on GitHub ↗</a>
+        </article>
+        <article>
+          <h3>Omarchy <small>4.6 or later</small></h3>
+          <p>Install the plugin, then click the ⌘ icon on the bar. From there you can open the guide, edit your shortcuts and copy the Hyprland bindings.</p>
+          <div class="command"><code>omarchy plugin add https://github.com/niklas-heer/omarchy-keywink --enable</code><button hidden data-copy="install-linux" aria-label="Copy Omarchy command">Copy</button></div>
+          <a data-event="omarchy" href="https://github.com/niklas-heer/omarchy-keywink">Keywink for Omarchy on GitHub ↗</a>
+        </article>
+      </div>
+      <p class="fine" id="copy-status" role="status"></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>Keywink is an independent fork of <a href="https://github.com/mikker/LeaderKey">Leader Key</a>. <a href="https://nheer.io/?v=1">More projects ↗</a></p>
+    <p>This site counts daily views, demo actions, desktop switches, install clicks or copies and repository visits. Each counts once per page. No keystrokes, clipboard contents or visitor IDs go into those totals.</p>
+  </footer>
+</body>
+</html>

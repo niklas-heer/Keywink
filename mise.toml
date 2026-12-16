@@ -72,3 +72,16 @@ run = "bin/release"
 [tasks.release-adhoc]
 description = "Package an ad-hoc signed, non-notarized build (interim, until Developer ID signing is available)"
 run = "bin/release-adhoc"
+
+[tasks.site]
+description = "Build the interactive project website"
+run = "node website/build.mjs"
+
+[tasks.test-site]
+description = "Check the website, Worker and browser walkthrough"
+depends = ["site"]
+run = ["node --test website/unit.test.mjs", "node website/browser.test.cjs"]
+
+[tasks.deploy-site]
+description = "Publish the website with the COUNTER_SERVICE binding"
+run = "node website/deploy.mjs"
