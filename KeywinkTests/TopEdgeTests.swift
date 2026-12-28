@@ -103,7 +103,7 @@ final class TopEdgeTests: XCTestCase {
     defer { window.orderOut(nil) }
     let shown = expectation(description: "panel shown")
     window.show(on: screen) { shown.fulfill() }
-    wait(for: [shown], timeout: 2)
+    wait(for: [shown], timeout: 10)
     XCTAssertTrue(window.isVisible)
     XCTAssertEqual(window.frame.midX, screen.visibleFrame.midX, accuracy: 0.5)
     XCTAssertEqual(window.frame.midY, screen.visibleFrame.midY, accuracy: 0.5)

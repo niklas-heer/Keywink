@@ -34,6 +34,8 @@ final class ActiveApplication {
 
   /// Gives focus back to the previous app when Keywink is active without a regular window.
   func restore() {
+    // The test host has to stay active: another app coming forward closes the next test's guide.
+    guard !RuntimeEnvironment.isRunningTests else { return }
     guard NSApp.isActive, let lastOther, !lastOther.isTerminated,
       !NSApp.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) })
     else { return }
