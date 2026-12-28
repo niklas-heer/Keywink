@@ -1,18 +1,26 @@
 :root {
-  --ink: #19172e;
-  --secondary: #524d64;
-  --accent: #5740a7;
-  --line: #dedbe8;
-  --paper: #fbfaf6;
+  color-scheme: light dark;
+  --ink: light-dark(#19172e, #f3f0fb);
+  --secondary: light-dark(#524d64, #bbb5cd);
+  --accent: light-dark(#5740a7, #bba8ff);
+  --line: light-dark(#dedbe8, #353047);
+  --paper: light-dark(#fbfaf6, #14121d);
+  --band: light-dark(#efedf7, #1c1928);
+  --card: light-dark(#fff, #24202f);
+  --track: light-dark(#eeebf3, #262233);
+  --focus: light-dark(#794de8, #a78bff);
+  --code: light-dark(#075e55, #7fe0cd);
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font: 106.25%/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink);
   background: var(--paper);
 }
+[data-theme=light] { color-scheme: light }
+[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box }
 body, h1, h2, h3, p, pre { margin: 0 }
 h1, h2, h3, .brand { letter-spacing: -.05em; line-height: 1.06 }
-h1 { font-size: clamp(3.2rem, 5.85vw, 4.65rem); line-height: 1 }
+h1 { font-size: clamp(2.9rem, 4.6vw, 3.7rem); line-height: 1; text-wrap: balance }
 em { font-family: Georgia, serif; font-weight: normal; color: var(--accent); font-size: 1.12em }
 h2 { font-size: clamp(2.15rem, 4vw, 3rem); margin-bottom: .65em; text-wrap: balance }
 h3 { font-size: 1.65rem; letter-spacing: -.04em }
@@ -24,7 +32,7 @@ a:hover { text-decoration-thickness: 2px }
 button { font: inherit; color: inherit; padding: 0; border: 0; cursor: pointer; background: none }
 button, a { touch-action: manipulation }
 #demo:focus { outline: none }
-:focus-visible { outline: 3px solid #794de8; outline-offset: 4px }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px }
 code, kbd { font-family: var(--mono) }
 .wrap { width: min(91%, 1200px); margin-inline: auto }
 header, nav, .brand, .bar, .platform, .status, .menubar, .indicators, .dock, .path, #items button, .keys, .file-title, .downloads, .command, footer { display: flex; align-items: center }
@@ -33,11 +41,11 @@ header { padding: 1.24rem 0; border-bottom: 1px solid var(--line) }
 .brand, nav a { text-decoration: none; color: inherit }
 .brand { font-size: 1.65rem; font-weight: 750; gap: .4rem }
 .brand img { margin: 0 0 -4px -2px }
-nav { gap: 2rem; font-weight: 550; font-size: .94rem }
+nav { gap: 1.7rem; font-weight: 550; font-size: .94rem }
 nav a:hover { color: var(--accent) }
-.pill { color: white; background: var(--ink); padding: .6rem 1.2rem; border-radius: 2rem }
+.pill { color: var(--paper); background: var(--ink); padding: .6rem 1.2rem; border-radius: 2rem }
 .pill span { margin-left: .35rem }
-.pill:hover { color: white; background: var(--accent) }
+nav .pill:hover { color: var(--paper); background: var(--accent) }
 
 .hero { display: grid; grid-template-columns: 39fr 61fr; gap: 4%; align-items: center; padding-block: clamp(2rem, 4.4vw, 4rem); scroll-margin-top: 6rem }
 .intro > p { font-size: clamp(1.05rem, 1.55vw, 1.25rem); max-width: 20em; margin-top: 1.35rem }
@@ -59,10 +67,10 @@ nav a:hover { color: var(--accent) }
 .hint, .fine { font-size: .89rem }
 .simulator { min-width: 0 }
 .bar { margin-bottom: .78rem; font-size: .88rem; font-weight: 600 }
-.platform { background: #eeebf3; border-radius: 2rem; padding: 4px }
+.platform { background: var(--track); border-radius: 2rem; padding: 4px }
 .platform button { min-height: 2.05rem; padding-inline: 1rem; border-radius: 2rem }
 .platform button:hover, #reset:hover { color: var(--accent) }
-.platform [aria-pressed=true] { color: var(--accent); background: white; box-shadow: 0 1px 5px #34224a29 }
+.platform [aria-pressed=true] { color: var(--accent); background: light-dark(#fff, #3a3450); box-shadow: 0 1px 5px #34224a29 }
 #reset { padding: .44rem .5rem; display: flex; align-items: center; gap: .35rem }
 #reset span { font-size: 1.26rem }
 .screen {
@@ -77,6 +85,7 @@ nav a:hover { color: var(--accent) }
   background: #46417e url(/day.svg) center/cover;
   box-shadow: 0 24px 48px -23px #29145244, 0 2px 3px #24123c22;
 }
+[data-theme=dark] .screen { background-image: url(/night.svg) }
 [data-desktop=linux] .screen {
   background-image: url(/night.svg); font-family: var(--mono);
   --panel: #181a26; --foreground: #cad3fa; --hot: #8db4ff; --muted: #b6bedd; --round: 6px;
@@ -132,20 +141,20 @@ nav a:hover { color: var(--accent) }
 #reopen:hover { background: #413173 }
 #reopen kbd { margin-left: .26rem }
 
-#shortcuts { background: #efedf7; padding-block: 4rem }
+#shortcuts { background: var(--band); padding-block: 4rem }
 .split, .installs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 5%; align-items: center }
 .split p { max-width: 30em }
 .split kbd { font-size: .89rem; border: 1px solid #8277a4; border-radius: .25rem; padding: 0 .2rem; background: var(--paper) }
-.example { border: 1px solid #d5cfe4; background: var(--paper); border-radius: 1rem; overflow: hidden }
+.example { border: 1px solid light-dark(#d5cfe4, #3b354e); background: var(--paper); border-radius: 1rem; overflow: hidden }
 .file-title, .downloads { padding: .9rem 1.35rem; font-size: .82rem; gap: .65rem; flex-wrap: wrap }
-.file-title { font-family: var(--mono); background: white; border-bottom: 1px solid var(--line) }
+.file-title { font-family: var(--mono); background: var(--card); border-bottom: 1px solid var(--line) }
 .downloads { border-top: 1px solid var(--line); font-weight: 600 }
-pre { padding: 1.25rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: #075e55 }
+pre { padding: 1.25rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--code) }
 pre span { color: var(--accent) }
 #install { padding-block: 4rem 2rem }
 .installs { align-items: stretch }
 article { display: flex; flex-direction: column; gap: 1rem }
-.command { margin-top: auto; gap: .6rem; background: #232039; color: white; border-radius: .75rem; padding: .8rem; min-height: 5rem }
+.command { margin-top: auto; gap: .6rem; background: light-dark(#232039, #2a2540); color: white; border-radius: .75rem; padding: .8rem; min-height: 5rem }
 .command code { font-size: .82rem; overflow-wrap: anywhere }
 .command button { background: #ebe7fe; color: #352589; border-radius: .45rem; padding: .55rem .7rem; font-weight: 600; font-size: .85rem }
 .command button:hover { background: #fff }
@@ -153,10 +162,41 @@ article { display: flex; flex-direction: column; gap: 1rem }
 footer { border-top: 1px solid var(--line); padding-block: 2rem; font-size: .83rem; gap: 1rem }
 footer p { max-width: 39rem }
 footer p + p { margin: 0 }
-footer p:first-child a:last-child { display: block; margin-top: .5rem }
+footer p:first-child a + a { display: inline-block; margin: .5rem 1.2rem 0 0 }
+
+#theme { display: grid; place-items: center; width: 44px; height: 44px; margin-inline: -12px; border-radius: 50% }
+#theme[hidden] { display: none }
+#theme:hover { color: var(--accent) }
+
+#skins { padding-block: 4rem 1rem }
+#skins > p { max-width: 38em; margin-bottom: 1.6rem }
+#skin-stage {
+  position: relative; height: min(560px, 70vw); overflow: hidden; border-radius: 22px;
+  background: url(/day.svg) center/cover;
+}
+[data-theme=dark] #skin-stage { background-image: url(/night.svg) }
+#skin-stage iframe { position: absolute; left: 50%; top: 50%; border: 0; transform-origin: center; color-scheme: light }
+[data-theme=dark] #skin-stage iframe { color-scheme: dark }
+#skin-notice { margin-top: .8rem; min-height: 1.5rem }
+.make { margin-top: 2rem }
+.make h3 { margin-bottom: .6em }
+
+.changelog { padding-block: clamp(2rem, 4.4vw, 4rem) }
+.changelog h1 + p { margin-top: 1rem }
+.release { display: grid; grid-template-columns: 13rem minmax(0, 44rem); gap: 1rem 3rem; padding-block: 2.2rem; border-bottom: 1px solid var(--line); scroll-margin-top: 1rem }
+.release:last-child { border: 0 }
+.release h2 { font-size: 1.9rem; margin-bottom: .3em }
+.release h3 { font-size: 1.15rem; letter-spacing: -.02em; margin: 1.6em 0 .5em }
+.release > div:first-child p { font-size: .89rem }
+.release time { display: block }
+.release > div > h3:first-child { margin-top: .3em }
+.release ul { margin: 0; padding-left: 1.2em; color: var(--secondary) }
+.release li { margin-block: .45em; text-wrap: pretty }
+.release strong { color: var(--ink) }
+.release code { font-size: .88em; overflow-wrap: anywhere }
 
 @media (max-width: 1020px) {
-  h1 { font-size: 5.7vw }
+  h1 { font-size: 4.7vw }
   .hero { grid-template-columns: 38fr 62fr; gap: 3% }
   .screen { aspect-ratio: auto }
   .split { gap: 3% }
@@ -166,12 +206,11 @@ footer p:first-child a:last-child { display: block; margin-top: .5rem }
 @media (max-width: 800px) {
   .hero, .split, .installs { grid-template-columns: minmax(0,1fr); gap: 1.8rem }
   .hero { padding-block: 1.8rem; gap: 1.15rem }
-  .hero, .split, #install { max-width: 620px }
+  .hero, .split, #install, #skins { max-width: 620px }
   header { padding-block: .72rem }
   .brand { font-size: 1.33rem; gap: .27rem }
   .brand img { width: 42px; height: 42px }
-  h1 { font-size: clamp(1.9rem, 8.6vw, 3.55rem) }
-  h1 br { display: none }
+  h1 { font-size: clamp(1.8rem, 8vw, 3.2rem) }
 
   .intro > p { font-size: 1rem; max-width: 29rem; margin-top: .68rem }
   .lesson { margin-top: 1rem }
@@ -186,17 +225,21 @@ footer p:first-child a:last-child { display: block; margin-top: .5rem }
   .status p:last-child { font-size: .74rem; margin-top: .12rem }
   .screen { min-height: 372px; border-width: 3px }
   .stage { padding-bottom: 49px }
+  .optional { display: none }
   #shortcuts, #install { padding-block: 2.5rem }
+  #skins { padding-block: 2.5rem 0 }
+  .release { grid-template-columns: minmax(0, 1fr) }
   footer { display: block }
   footer p + p { margin-top: 1rem }
 }
 @media (max-width: 540px) {
-  nav a:first-child, .menus { display: none }
+  .menus { display: none }
   .pill { font-size: .84rem; padding: .54rem .9rem }
   .stage { padding-inline: 2px }
   #items button { gap: .62rem; font-size: .9rem; padding-inline: .5rem }
   .path { font-size: .74rem; gap: .28rem; margin-inline: .08rem }
   .platform button { padding-inline: .72rem; font-size: .82rem }
+  .gallery .platform { display: grid; grid-template-columns: 1fr 1fr; border-radius: 1.2rem }
   .file-title, .downloads, pre { font-size: .77rem; padding: .85rem }
   .file-title span + span { display: none }
   .downloads { gap: .5rem }
@@ -204,7 +247,7 @@ footer p:first-child a:last-child { display: block; margin-top: .5rem }
   .titlebar { font-size: .76rem }
 }
 @media (max-width: 360px) {
-  h1 { font-size: 8.6vw }
+  h1 { font-size: 8vw }
   #items button { min-height: 44px }
   .path { font-size: .7rem }
   .keys button { width: 2.65rem }

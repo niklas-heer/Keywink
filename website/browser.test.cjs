@@ -9,7 +9,7 @@ const policy = fs.readFileSync(path.join(__dirname, "public/_headers"), "utf8")
   .match(/Content-Security-Policy: (.*)/)[1];
 const errors = [];
 
-async function open(browser, options, mode) {
+async function open(browser, options, mode, address = "/#demo") {
   const page = await browser.newPage({ reducedMotion: "reduce", ...options });
   page.setDefaultTimeout(5000);
   page.on("pageerror", (e) => errors.push(e.message));
@@ -24,7 +24,7 @@ async function open(browser, options, mode) {
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url());
       if (url.origin !== origin || url.pathname.startsWith("/_events/")) return route.abort();
-      const file = path.join(__dirname, "dist", url.pathname === "/" ? "index.html" : url.pathname);
+      const file = path.join(__dirname, "dist", url.pathname.replace(/\/$/, "/index.html"));
       return route.fulfill({ path: file, headers: { "content-security-policy": policy } });
     });
   }
@@ -42,7 +42,7 @@ async function open(browser, options, mode) {
     };
     document.addEventListener("click", (e) => { if (e.target.closest("a")) e.preventDefault(); });
   }, mode);
-  const response = await page.goto(origin + "/#demo");
+  const response = await page.goto(origin + address);
   assert.equal(response.status(), 200);
   assert.equal(response.headers()["content-security-policy"], policy);
   if (live) {
@@ -50,7 +50,7 @@ async function open(browser, options, mode) {
     assert.equal(response.headers()["x-frame-options"], undefined);
     assert.equal(response.headers()["set-cookie"], undefined);
   }
-  await page.waitForSelector("[data-key=o]");
+  if (address === "/#demo") await page.waitForSelector("[data-key=o]");
   return page;
 }
 
@@ -135,6 +135,72 @@ async function desktop(browser) {
   await page.close();
 }
 
+async function themes(browser) {
+  const theme = (page) => page.evaluate(() => document.documentElement.dataset.theme);
+  const paper = (page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  for (const system of ["light", "dark"]) {
+    const other = system === "light" ? "dark" : "light";
+    for (const address of ["/#demo", "/changelog/"]) {
+      const page = await open(browser, { colorScheme: system, viewport: { width: 1280, height: 900 } }, undefined, address);
+      assert.equal(await theme(page), system);
+      const first = await paper(page);
+      await accessibility(page);
+      await page.click("#theme");
+      assert.equal(await theme(page), other);
+      assert.notEqual(await paper(page), first);
+      await accessibility(page);
+      await page.reload();
+      assert.equal(await theme(page), other, "the choice is remembered");
+      await page.click("#theme");
+      assert.equal(await page.evaluate(() => localStorage.length), 0, "back to following the system");
+      await page.emulateMedia({ colorScheme: other });
+      await page.waitForFunction((other) => document.documentElement.dataset.theme === other, other);
+      await page.close();
+    }
+  }
+}
+
+async function changelog(browser) {
+  const page = await open(browser, { viewport: { width: 1280, height: 900 } }, undefined, "/changelog/");
+  assert.ok(await page.locator("#v0\\.1\\.0 a[href$='/releases/tag/v0.1.0']").count());
+  assert.ok(await page.locator(".release li strong").count() > 10);
+  assert.doesNotMatch(await page.innerText("main"), /\*\*|`|\]\(/);
+  for (const width of [320, 390, 800, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "changelog " + width);
+  }
+  await page.close();
+}
+
+async function skins(browser) {
+  const page = await open(browser, { viewport: { width: 1280, height: 900 } });
+  await page.locator("#skins").scrollIntoViewIfNeeded();
+  const frame = page.frameLocator("#skin-stage iframe");
+  const notice = (text) => page.locator("#skin-notice", { hasText: text }).waitFor();
+  const names = await page.locator("[data-skin]").allInnerTexts();
+  assert.deepEqual(names, ["Amplitude", "Cable Car", "Phosphor", "Keycaps"]);
+  for (const name of names) {
+    await page.click('[data-skin="' + name.toLowerCase().replace(" ", "-") + '"]');
+    await frame.locator('[data-key="o"]').first().click();
+    await notice("Open · Backspace");
+    await page.keyboard.press("t");
+    await notice("O › T · Terminal");
+    await frame.locator('[data-key="s"]').first().waitFor();
+    await page.keyboard.press("x");
+    await notice("No shortcut on X");
+    for (const width of [320, 390, 800, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForFunction((width) => {
+        const stage = document.querySelector("#skin-stage").getBoundingClientRect();
+        const skin = document.querySelector("#skin-stage iframe").getBoundingClientRect();
+        return innerWidth === width && document.documentElement.scrollWidth <= innerWidth
+          && skin.width <= stage.width + 1 && skin.height <= stage.height + 1;
+      }, width).catch(() => assert.fail(name + " does not fit at " + width));
+    }
+  }
+  await page.close();
+}
+
 async function touch(browser) {
   const page = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.tap("#first");
@@ -195,17 +261,16 @@ async function privacy(browser) {
   }
 }
 
-(async () => {
-  for (const engine of [chromium, webkit]) {
-    const browser = await engine.launch();
-    try {
-      if (engine === chromium) {
-        await desktop(browser);
-        if (!live) await privacy(browser);
-      }
-      await touch(browser);
-    } finally { await browser.close(); }
-    assert.deepEqual(errors, []);
-    console.log(engine.name(), live ? "live" : "local", "passed");
-  }
-})().catch((e) => { console.error(e); process.exitCode = 1; });
+async function check(engine) {
+  const browser = await engine.launch();
+  try {
+    const checks = [touch, skins];
+    if (engine === chromium) checks.push(desktop, themes, changelog, ...(live ? [] : [privacy]));
+    await Promise.all(checks.map((run) => run(browser)));
+  } finally { await browser.close(); }
+  console.log(engine.name(), live ? "live" : "local", "passed");
+}
+
+Promise.all([chromium, webkit].map(check))
+  .then(() => assert.deepEqual(errors, []))
+  .catch((e) => { console.error(e); process.exitCode = 1; });

@@ -3,30 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Keywink · A keyboard launcher for macOS and Omarchy</title>
-  <meta name="description" content="Open Terminal with O then T. Try Keywink's keyboard guide on two sample desktops and take the shortcuts with you.">
+  <meta name="color-scheme" content="light dark">
+  <title>Keywink · Open apps and run commands by letter</title>
+  <meta name="description" content="Open apps and run commands by letter on macOS and Omarchy. Try the keyboard guide and its skins in your browser.">
   <link rel="canonical" href="https://keywink.nheer.io/">
   <meta property="og:url" content="https://keywink.nheer.io/">
-  <meta property="og:title" content="Keywink · Launch apps by letter">
+  <meta property="og:title" content="Keywink · Open apps and run commands by letter">
   <meta property="og:description" content="Try a keyboard launcher for macOS and Omarchy on two simulated desktops.">
-  <meta property="og:image" content="https://keywink.nheer.io/key-guide-dark.png">
+  <meta property="og:image" content="https://keywink.nheer.io/social.png">
   <meta property="og:type" content="website">
   <link rel="icon" href="/icon.png">
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/skins.js"></script>
 </head>
 <body>
   <header class="wrap">
     <a class="brand" href="/"><img src="/icon.png" alt="" width="50" height="50">Keywink</a>
     <nav aria-label="On this page">
-      <a href="#shortcuts">Shortcuts</a>
+      <a class="optional" href="#shortcuts">Shortcuts</a>
+      <a class="optional" href="#skins">Skins</a>
+      <a class="optional" href="/changelog/">Changelog</a>
+      <button id="theme" hidden aria-label="Dark mode"><!--theme-icon--></button>
       <a class="pill" href="#install">Get Keywink <span aria-hidden="true">↓</span></a>
     </nav>
   </header>
   <main>
     <section class="wrap hero" id="demo" tabindex="-1" aria-labelledby="headline" data-desktop="mac">
       <div class="intro">
-        <h1 id="headline">Launch apps <br><em>by letter.</em></h1>
+        <h1 id="headline">Open apps and run commands <em>by letter.</em></h1>
         <p>One shortcut opens Keywink. The guide shows you which key to press next.</p>
         <div class="interactive">
           <div class="lesson">
@@ -104,6 +110,41 @@
         </div>
       </div>
     </section>
+    <section id="skins" class="wrap" aria-labelledby="skins-title">
+      <h2 id="skins-title">Give it any look.</h2>
+      <p>Skins can change the shape, the size and everything in between. Pick one and type, or tap its keys.</p>
+      <div class="gallery interactive">
+        <div class="bar">
+          <div class="platform" role="group" aria-label="Choose skin">
+            <!--skin-buttons-->
+          </div>
+        </div>
+        <div id="skin-stage"><iframe title="Keywink skin"></iframe></div>
+        <p class="fine" id="skin-notice" role="status"></p>
+      </div>
+      <noscript><img src="/skins/amplitude/preview.png" alt="Amplitude, a skin that looks like a music player from the nineties." width="254" height="252"></noscript>
+      <div class="split make">
+        <div>
+          <h3>Make your own</h3>
+          <p>A skin is a folder with some HTML, CSS and images. Keywink copies a starter for you and reloads it each time you save.</p>
+          <p>Skins can’t run scripts or reach the network, so you can share them without worry.</p>
+          <p class="fine"><!--skins-note--><a href="https://github.com/niklas-heer/Keywink/blob/main/docs/skins.md">Read the skin guide ↗</a></p>
+        </div>
+        <div class="example">
+          <div class="file-title"><span>skin.css</span><span>Starter</span></div>
+          <pre><code>main {
+  <span>background</span>: #fffcf6;
+  <span>border-radius</span>: 20px;
+}
+[data-type="group"]::after {
+  <span>content</span>: "›";
+}
+[data-kw-state="error"] main {
+  <span>outline</span>: 3px solid #ef6959;
+}</code></pre>
+        </div>
+      </div>
+    </section>
     <section id="install" class="wrap" aria-labelledby="get">
       <h2 id="get">Get Keywink</h2>
       <div class="installs">
@@ -124,8 +165,8 @@
     </section>
   </main>
   <footer class="wrap">
-    <p>Keywink is an independent fork of <a href="https://github.com/mikker/LeaderKey">Leader Key</a>. <a href="https://nheer.io/?v=1">More projects ↗</a></p>
-    <p>This site counts daily views, demo actions, desktop switches, install clicks or copies and repository visits. Each counts once per page. No keystrokes, clipboard contents or visitor IDs go into those totals.</p>
+    <p>Keywink is an independent fork of <a href="https://github.com/mikker/LeaderKey">Leader Key</a>. <a href="/changelog/">Changelog</a> <a href="https://nheer.io/?v=1">More projects ↗</a></p>
+    <p>This site counts daily views, demo actions, desktop switches, install clicks or copies and repository visits. Each counts once per page. No keystrokes, clipboard contents or visitor IDs go into those totals. If you switch between light and dark, that choice stays in your browser.</p>
   </footer>
 </body>
 </html>

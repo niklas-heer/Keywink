@@ -2,11 +2,13 @@
 
 A skin draws Keywink's whole window: any shape, any size, any style. It is a folder with a few plain web files. Keywink fills in the keys and does the rest.
 
-1. Open **Settings → General → Theme** and choose **Create a skin…**. Keywink copies a small starter skin to your skins folder and switches to it.
+1. Open **Settings → General**, click **Skins** beside the theme, and choose **Create a Skin…**. Keywink copies a small starter skin to your skins folder and switches to it.
 2. Edit `skin.css` in any text editor. Keywink reloads the skin each time you save.
-3. To share it, compress the folder and send the ZIP. Others choose **Install a skin…**.
+3. To share it, compress the folder and send the ZIP. Others choose **Install a Skin…** from the same menu.
 
 Skins contain HTML, CSS, images, and fonts. They cannot run scripts or reach the network, and they never see what your shortcuts do beyond the names shown in the guide.
+
+The built-in skins are good examples to borrow from: [Amplitude](../skins/Amplitude.keywinkskin), [Cable Car](../skins/Cable%20Car.keywinkskin), [Phosphor](../skins/Phosphor.keywinkskin), [Keycaps](../skins/Keycaps.keywinkskin), and [Starter](../skins/Starter.keywinkskin). You can [try them in your browser](https://keywink.nheer.io/#skins).
 
 ## Files
 
@@ -17,6 +19,7 @@ A skin is a folder whose name ends in `.keywinkskin`:
 | `skin.json` | Name and window settings. Required. |
 | `skin.css` | The look. Required. |
 | `skin.html` | Your own markup for the page body. Optional; without it you style [the default markup](../Keywink/Skins/default.html). |
+| `preview.png` | A picture for the settings. Optional. |
 | Anything else | Images and fonts, referenced by relative path: `url(wood.png)`. |
 
 ```json
@@ -30,6 +33,8 @@ A skin is a folder whose name ends in `.keywinkskin`:
   "closeDuration": 150
 }
 ```
+
+Your skins live in `~/Library/Application Support/Keywink/Skins`. If Keywink cannot use one, the settings say why. `skin.html` holds only the content of the page: Keywink refuses `<script>`, `<link>`, `<meta>`, `<base>`, `<iframe>`, `<object>`, `<embed>`, and `<form>`.
 
 `width` and `height` set the size of the window in points. The window itself is invisible: only what you draw shows, so leave room for shadows and glows. Keywink shrinks a skin that does not fit the screen. `position` is `center`, `top`, `bottom`, `left`, `right`, or a corner such as `bottom-right`. `closeDuration` is how many milliseconds your closing animation needs, at most 400. It plays when the guide is dismissed. When an action runs, the window disappears at once.
 
@@ -73,3 +78,7 @@ For a fixed drawing, such as a keyboard, use `data-kw-key="q"` instead of a list
 | `var(--count)` on `:root` | Number of items. |
 
 `prefers-color-scheme` follows the appearance of macOS, and `prefers-reduced-motion` its motion setting. Please respect the second one. Let long lists scroll, because groups can hold more keys than fit.
+
+## Work in a browser
+
+A browser's developer tools make layout work easier. In a copy of this repository, put your skin in `skins/`, serve the repository with `python3 -m http.server`, and open `http://localhost:8000/docs/skins/preview.html?skin=Name`.

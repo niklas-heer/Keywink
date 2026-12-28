@@ -4,6 +4,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import worker from "./worker.mjs";
+import { changelog, parse } from "./changelog.mjs";
 import { config, lookup } from "./public/shortcuts.mjs";
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -95,4 +96,23 @@ test("both downloads map the same keys to the same actions", () => {
   const linux = config("linux");
   lookup(linux, "ot").value = lookup(config("mac"), "ot").value;
   assert.deepEqual(linux, config("mac"));
+});
+
+test("the changelog renders safely and refuses unknown headings", () => {
+  const entries = parse("# Changelog\n\n## Next\n\nSoon.\n\n## 1.2.3 (2026-01-02)\n\n### New\n\n- **Bold** `a < b`\n- [Link](https://example.com/)\n");
+  assert.deepEqual(entries.map(({ version, date }) => [version, date]), [[null, null], ["1.2.3", "2026-01-02"]]);
+  const html = changelog(entries);
+  assert.match(html, /Next version<\/h2><p>Not released yet/);
+  assert.match(html, /<time datetime="2026-01-02">January 2, 2026<\/time>/);
+  assert.match(html, /<li><strong>Bold<\/strong> <code>a &lt; b<\/code><\/li><li><a href="https:\/\/example.com\/">Link<\/a><\/li>/);
+  assert.throws(() => parse("## Someday\n"), /unexpected heading/);
+  assert.throws(() => parse("## 1.2.3\n"), /unexpected heading/);
+});
+
+test("the site runs the app's own skin engine", () => {
+  assert.equal(readFileSync(at("dist/skins/engine.js"), "utf8"), readFileSync(at("../Keywink/Skins/engine.js"), "utf8"));
+  for (const skin of ["amplitude", "cable-car", "keycaps", "phosphor"]) {
+    const page = readFileSync(at("dist/skins/" + skin + "/index.html"), "utf8");
+    assert.doesNotMatch(page, / style=| on[a-z]+=/, "the content security policy would block it");
+  }
 });

@@ -6,6 +6,12 @@ Press O then T to open Terminal. Try S then E on each desktop. On macOS you see 
 
 [The sample configuration](public/shortcuts.mjs) supplies the guide and both JSON downloads. Only the Terminal target differs. When adapting the shortcuts, keep a backup of your own config and check the paths first.
 
+The gallery under Skins shows each [built-in skin](../skins) in a frame with the engine the app ships, fed by the same sample shortcuts. `build.mjs` writes one page per skin and moves inline styles to a stylesheet, because the content security policy blocks them.
+
+[The changelog](https://keywink.nheer.io/changelog/) comes from [CHANGELOG.md](../CHANGELOG.md). While that file starts with `## Next`, the site says that skins arrive with the next version.
+
+The site follows the system's light or dark setting. The button in the header switches it. A choice that differs from the system stays in the browser's local storage; switching back removes it.
+
 ## Build and test
 
 Run these commands from the repository root with Node.js 24 or later and npm. The site has no runtime dependencies. The build copies the icon and the fallback screenshot from the macOS documentation and draws two wallpapers from [one SVG](mountains.svg).
@@ -17,7 +23,7 @@ website/node_modules/.bin/playwright install chromium webkit
 mise run test-site
 ```
 
-The tests cover the downloads, Worker, keyboard and touch flows, desktop switching, accessibility, clipboard failure and the counting rules. Local browser tests intercept all network requests. The live test blocks counting requests and reports any attempt to send one.
+The tests cover the downloads, Worker, keyboard and touch flows, desktop switching, skins, the changelog, light and dark mode, accessibility, clipboard failure and the counting rules. Local browser tests intercept all network requests. The live test blocks counting requests and reports any attempt to send one.
 
 ## Daily totals
 
