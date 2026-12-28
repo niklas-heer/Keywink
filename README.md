@@ -1,12 +1,24 @@
 <p align="center">
-  <img alt="Keywink app icon" src="docs/images/icon.png" width="128">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/header-dark.png">
+    <img alt="Keywink. Open apps and run commands by letter." src="docs/images/header-light.png">
+  </picture>
 </p>
 
-# Keywink
+<p align="center">
+  <a href="https://keywink.nheer.io/#demo">Try it in your browser</a> ·
+  <a href="https://keywink.nheer.io/#skins">See the skins</a> ·
+  <a href="#install">Install</a> ·
+  <a href="https://keywink.nheer.io/changelog/">What’s new</a>
+</p>
 
-A native macOS command launcher driven by memorable key sequences. Press one shortcut, then type a few letters, and Keywink opens apps, URLs, folders, or runs commands. A compact on-screen guide shows what each key does, so you never have to memorise a shortcut table.
+Press one shortcut on your Mac, then a letter or two. `O` then `M` opens Messages. Keywink opens apps, links, and folders, runs commands, types text, and presses shortcuts for you. A small guide shows which key does what, so you don't have to memorize anything.
 
-[Try the Key Guide in your browser](https://keywink.nheer.io/#demo) on a sample macOS or Omarchy desktop. The [site guide](website/README.md) covers the demo and how to build it.
+```sh
+brew install --cask niklas-heer/tap/keywink
+```
+
+Keywink is free, open source, and needs macOS 13 or later.
 
 <p align="center">
   <picture>
@@ -15,17 +27,20 @@ A native macOS command launcher driven by memorable key sequences. Press one sho
   </picture>
 </p>
 
-Keywink is an independent fork of [Leader Key](https://github.com/mikker/LeaderKey) by Mikkel Malmberg and contributors. Their history and [MIT license](LICENSE) are preserved. Keywink has its own app identity, so it can run alongside Leader Key.
+Keywink is an independent fork of [Leader Key](https://github.com/mikker/LeaderKey) by Mikkel Malmberg and contributors. It keeps their history and [MIT license](LICENSE), and it can run beside Leader Key.
+
+This page describes the current source code. The [changelog](CHANGELOG.md) lists what the latest release has and what comes with the next one.
 
 ## Why Keywink
 
-- **Sequences instead of chords.** `o` then `m` opens Messages. Nest groups as deep as you like; the guide follows you down and Backspace takes you up one level.
-- **Key Guide.** A centered, single-column guide styled after editor completion lists: key badge first, then icon and name, with global shortcut hints on the right. Native materials, light and dark appearance, reduced motion and transparency respected.
-- **Hyper group shortcuts.** Bind a global shortcut, such as Hyper+G, straight to a group and jump into it with one press. The guide shows **✦** for Hyper (Control–Option–Shift–Command).
-- **Local usage statistics.** See which shortcuts you use from which app, and optionally rank the guide by frequency. Counts never leave your Mac.
-- **Text and shortcut actions.** Type a snippet or press a key combination in the app you came from, next to apps, URLs, folders, and commands.
-- **Repeat and toggle.** A shortcut repeats the last action; optionally an application action hides the app that is already in front.
-- **JSON, TOML, or KDL configuration** with a built-in editor, validation, automatic saving, conversion between formats, and import from any of them. Icons can be apps, SF Symbols, or image files.
+- **One letter after the other.** Nest groups as deep as you like. The guide follows you down, and Backspace takes you up one level.
+- **Any look you want.** Pick a [skin](#skins), make your own, or go back to the original Leader Key themes.
+- **Global shortcuts for anything.** Give a group or an action its own shortcut, such as Hyper+G. The guide shows **✦** for Hyper (Control–Option–Shift–Command).
+- **Groups for the app you are in.** One shortcut opens the group that belongs to the current app.
+- **Text and shortcut actions.** Type a snippet or press a key combination in the app you came from.
+- **Repeat and toggle.** A shortcut repeats the last action. An application action can hide the app that is already in front.
+- **A configuration you can read.** Use JSON, TOML, or KDL. Edit it in Settings or in your own editor; Keywink picks up the change.
+- **Usage statistics that stay on your Mac.** See which shortcuts you use from which app, and sort the guide by frequency if you like.
 - **Automation** through `keywink://` URLs.
 
 ## Install
@@ -41,15 +56,17 @@ Keywink requires macOS 13 Ventura or later and runs natively on Apple Silicon an
 1. Click the Keywink menu bar item and choose **Settings…**.
 2. Under **General**, record the shortcut that opens the launcher.
 3. Add actions and groups in the configuration editor. Each item gets a single key.
-4. Press your shortcut, then the keys. **Escape** dismisses the guide.
+4. Press your shortcut, then the keys. **Escape** closes the guide.
 
 **Settings → General → Repeat last action** records a second shortcut that runs the previous action again without opening the guide. **Settings → Advanced → Hide an app that is already in front** turns application actions into toggles.
 
 Actions can be applications, URLs, folders, shell commands, typed text, or key shortcuts sent to the app you were in.
 
+**Settings → Opening** changes how Keywink opens and closes. You can tap or hold Hyper or a right-hand modifier instead of pressing a shortcut, show the guide only after a delay, or close it after a pause.
+
 ## Text and shortcut actions
 
-A **Text** action types its value into the frontmost app, so a snippet like a sign-off or an email address is one key sequence away. A **Shortcut** action presses a key combination there instead, for example `cmd+shift+4` for a screenshot or `⌘⇧T` to reopen a tab. Modifiers are `cmd`, `shift`, `alt`/`opt`, `ctrl`, `fn`, and `hyper`; keys are letters, digits, punctuation, `space`, `return`, `tab`, `escape`, `backspace`, `delete` (forward), arrows, and `f1` to `f12`. Glyphs such as `⌘⇧4` work too.
+A **Text** action types its value into the frontmost app, so a snippet like a sign-off or an email address is one key sequence away. A **Shortcut** action presses a key combination there instead, for example `cmd+shift+4` for a screenshot or `⌘⇧T` to reopen a tab. Modifiers are `cmd`, `shift`, `alt`/`opt`, `ctrl`, `fn`, and `hyper`; keys are letters, digits, punctuation, `space`, `return`, `tab`, `escape`, `backspace`, `delete` (forward), arrows, and `f1` to `f12`. Glyphs such as `⌘⇧4` work too. Write `then` between steps to press several in a row: `cmd+k then cmd+s`.
 
 Both actions need the Accessibility permission. macOS asks the first time one runs; afterwards allow Keywink under **System Settings → Privacy & Security → Accessibility**. Keywink closes its guide before sending input, so these actions always end sticky mode.
 
@@ -64,13 +81,27 @@ The guide sits in the middle of the active display and keeps a steady width and 
 - **Backspace** or the back arrow moves up one level. At the root it does nothing.
 - **Escape** hides the guide.
 - Labels that start with an emoji use it as the icon. The icon menu also offers app icons, SF Symbols, and image files (PNG, JPEG, ICNS).
-- **Settings → General → Theme** switches to the other themes inherited from Leader Key. Existing "Top Edge" selections map to Key Guide.
 
-## Groups and Hyper shortcuts
+## Skins
 
-Give a top-level group a key, then use **Record Shortcut** beside it to assign a global shortcut. For example, bind Hyper+G to an applications group, release Hyper, and press `T` for Terminal. Group shortcuts always open their group from the root, even when another group is open.
+A skin changes the whole window: its shape, its size, and everything in it. Choose one under **Settings → General → Theme**, or [try them in your browser](https://keywink.nheer.io/#skins).
 
-If Raycast or another utility supplies Hyper, keep it running and match its **Include Shift** setting. Avoid binding a combination another launcher already owns. Global shortcuts are stored in Keywink's preferences, not in the JSON configuration.
+| | |
+| --- | --- |
+| ![Amplitude, a brushed aluminum music player with a playlist of keys](skins/Amplitude.keywinkskin/preview.png)<br>**Amplitude** | ![Cable Car, a gondola in front of mountains](skins/Cable%20Car.keywinkskin/preview.png)<br>**Cable Car** |
+| ![Phosphor, a green terminal](skins/Phosphor.keywinkskin/preview.png)<br>**Phosphor** | ![Keycaps, a keyboard with the used keys labeled](skins/Keycaps.keywinkskin/preview.png)<br>**Keycaps** |
+
+**To make your own**, click **Skins** beside the theme and choose **Create a Skin…**. You get a folder with a small starter. Change the CSS, and Keywink reloads the skin each time you save. The [skin guide](docs/skins.md) explains the format. Skins cannot run scripts or reach the network, so you can share them as a ZIP file.
+
+**For the original look**, choose one of the **Leader Key originals** in the same menu. Mystery Box is Leader Key's default.
+
+## Global shortcuts and app groups
+
+Open the **More** menu of an action or group and choose **Global Shortcut…**. For example, bind Hyper+G to an applications group, release Hyper, and press `T` for Terminal. A group shortcut always opens its group from the top, even when another group is open.
+
+**Belongs to App…** in a group's More menu links the group to an app. Record **Settings → General → Open the current app's group**, and that one shortcut opens the right group wherever you are.
+
+If Raycast or another utility supplies Hyper, keep it running and match its **Include Shift** setting. Avoid a combination another launcher already owns.
 
 ## Usage statistics
 
@@ -83,7 +114,7 @@ Counts follow key paths, so reassigning a key inherits that path's history until
 
 ## Configuration file
 
-Keywink stores its configuration as `config.json` under `~/Library/Application Support/Keywink/` (change the directory under **Settings → Advanced**). The editor writes the file on every change; edit it by hand and choose **Read from file** or `keywink://config-reload` to pick up external changes.
+Keywink stores its configuration as `config.json` under `~/Library/Application Support/Keywink/` (change the directory under **Settings → Advanced**). The editor saves every change. You can also edit the file yourself, and Keywink picks up the change when you save. If the file has a mistake, Settings says so and the last version stays active.
 
 Prefer comments and less punctuation? Switch **Settings → Advanced → Format** to TOML or KDL. Keywink rewrites the configuration as `config.toml` or `config.kdl`, keeps the previous file as a backup, and uses the new file from then on. Switch back the same way.
 
@@ -120,9 +151,17 @@ group "o" label="Open" {
 text "e" "hello@example.com" label="Email" icon="~/icons/mail.png"
 ```
 
+Three optional fields work in every format:
+
+| Field | On | Meaning |
+| --- | --- | --- |
+| `globalShortcut` | actions and groups | A shortcut that works everywhere, such as `"hyper+t"` |
+| `app` | groups | The bundle identifier of the app the group belongs to, such as `"com.apple.Safari"` |
+| `activate` | links | `false` opens the link without bringing its app to the front |
+
 ## Import a configuration
 
-Choose **Settings → General → Import configuration…** and select a JSON, TOML, or KDL file. Keywink validates it, backs up its current configuration, and writes the import in whichever format is active, so a KDL file can replace a JSON configuration and the other way round. The original is left untouched.
+Choose **Settings → General → Import configuration…** and select a JSON, TOML, or KDL file. Then choose **Replace** or **Merge**. Replace backs up your configuration first. Merge adds the new shortcuts to yours and keeps your own where both use the same key. The file can have a different format than yours, and it is left untouched.
 
 This is also how you move from Leader Key: its `config.json` lives under `~/Library/Application Support/Leader Key/`, and the panel opens there when that folder exists. Only the configuration is imported. Record your activation shortcut and preferences in Keywink, and update any `leaderkey://` automation URLs to `keywink://`. Do not give both apps the same global shortcut.
 
@@ -137,30 +176,22 @@ open 'keywink://settings'
 open 'keywink://about'
 open 'keywink://config-reload'
 open 'keywink://config-reveal'
+open 'keywink://current-app'
 open 'keywink://navigate?keys=a,b,c'
 open 'keywink://navigate?keys=a,b,c&execute=false'
 ```
 
-Unknown commands show the launcher. Keywink does not register or handle Leader Key's URL scheme.
+`open -g` keeps your current app in front. Unknown commands show the guide. Keywink does not handle Leader Key's URL scheme.
+
+Command actions reach further than Keywink itself. `shortcuts run "Name"` runs one of your Apple Shortcuts, and a Shortcut action with `ctrl+fn+f` fills the screen with the current window on macOS 15 or later.
 
 ## Compared to Leader Key
 
-Keywink started as a fork of [Leader Key](https://github.com/mikker/LeaderKey), whose upstream issues and pull requests were open and unanswered for months. Beyond the Key Guide theme and usage statistics, these upstream reports are addressed here:
+Leader Key is the original by Mikkel Malmberg. Keywink adds the Key Guide, skins, text and shortcut actions, TOML and KDL, usage statistics, and automatic updates.
 
-| Upstream | What Keywink does |
-| --- | --- |
-| [#304](https://github.com/mikker/LeaderKey/issues/304), [PR #313](https://github.com/mikker/LeaderKey/pull/313) | Tests run against a private preferences suite, temporary configuration directories, and in-memory global shortcuts, so they never touch your data. |
-| [#289](https://github.com/mikker/LeaderKey/issues/289), [#290](https://github.com/mikker/LeaderKey/issues/290) | Deleting or renaming a group releases its global shortcut. Shortcuts of groups that no longer exist are not registered. |
-| [#321](https://github.com/mikker/LeaderKey/issues/321) | The configuration is loaded before the global shortcut is registered, so the first activation never shows an empty root. |
-| [#223](https://github.com/mikker/LeaderKey/issues/223) | Sticky mode survives an action that brings another app to the front. |
-| [#163](https://github.com/mikker/LeaderKey/issues/163) | A **Repeat last action** shortcut and `keywink://repeat`. |
-| [#96](https://github.com/mikker/LeaderKey/issues/96), [#189](https://github.com/mikker/LeaderKey/issues/189) | Optional toggle behaviour: an application action hides the app when it is already in front. |
-| [#322](https://github.com/mikker/LeaderKey/issues/322), [#316](https://github.com/mikker/LeaderKey/issues/316) | **Text** and **Shortcut** actions type into, or press a key combination in, the app you came from. |
-| [PR #300](https://github.com/mikker/LeaderKey/pull/300) | Image files as icons for actions and groups. |
-| [#68](https://github.com/mikker/LeaderKey/issues/68), [PR #303](https://github.com/mikker/LeaderKey/pull/303) | Optional TOML or KDL configuration, converted from Settings, plus import from any of the three formats. |
-| [#262](https://github.com/mikker/LeaderKey/issues/262), [#259](https://github.com/mikker/LeaderKey/issues/259), [#204](https://github.com/mikker/LeaderKey/issues/204), [#185](https://github.com/mikker/LeaderKey/issues/185) | Already handled by Keywink's rewritten editor and settings: uppercase keys, groups that stay expanded while editing, sorting, and showing the guide on the screen with the mouse. |
+It also goes through Leader Key's open issues and pull requests. [The list](docs/upstream.md) shows what Keywink does about each one. If you need something from it that is missing, [open an issue](https://github.com/niklas-heer/Keywink/issues).
 
-Keywink is not affiliated with Leader Key. Leader Key configurations can be imported (see above); nothing is shared automatically.
+On GNOME, [QuantumKey](https://stampe.nu/work/quantum-key) by NRaabjerg reads the same `config.json`. On Omarchy, there is [Keywink for Omarchy](https://github.com/niklas-heer/omarchy-keywink). Keywink is not affiliated with Leader Key or QuantumKey.
 
 ## Development
 
@@ -172,14 +203,15 @@ mise run build     # unsigned Debug build
 mise run test      # isolated test suite
 mise run check     # strict lint, script syntax, and tests (what CI runs)
 mise run format    # rewrite Swift sources in place
-mise run snapshots # render the Settings panes to build/snapshots/*.png
+mise run snapshots # render the settings, themes, and skins to build/snapshots/*.png
+mise run update    # update the Swift packages
 ```
 
 Tests use temporary configuration directories and a process-private preferences domain, so they never touch your real configuration. See [AGENTS.md](AGENTS.md) for the architecture and coding guidelines, and [RELEASE.md](RELEASE.md) for signing, notarization, and packaging.
 
 ## Releases and updates
 
-Builds are published on [GitHub Releases](https://github.com/niklas-heer/Keywink/releases). Keywink does not check for updates yet: Sparkle stays disabled until Keywink has its own HTTPS appcast and signing key. Until then, download new versions from the releases page.
+Builds are published on [GitHub Releases](https://github.com/niklas-heer/Keywink/releases) and described in the [changelog](CHANGELOG.md). Keywink checks for updates itself since version 0.2.1.
 
 ## Contributing
 

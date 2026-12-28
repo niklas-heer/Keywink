@@ -26,6 +26,8 @@ The Xcode project, scheme, and targets are named `Keywink`. The shipped product 
    mise run check
    ```
 
+   In `CHANGELOG.md`, rename `## Next` to `## 0.1.0 (YYYY-MM-DD)`. The website build stops when the app's version has no entry. In `docs/upstream.md`, move the new rows to "Already in Keywink". Deploy the website after publishing, because it announces the newest entry.
+
    `mise run lint` checks the Swift source directories without changing them. Use the separate `mise run format` task when you intentionally want to rewrite those files.
 
    Review and commit the version change and all release content before continuing. `bin/release` refuses to submit a notarization request while tracked changes are staged or unstaged.
