@@ -599,7 +599,8 @@ private class ActionCellView: NSTableCellView, NSWindowDelegate {
     iconButton.targetClosure { [weak self] in self?.showIconMenu(anchor: self?.iconButton) }
     labelButton.targetClosure { [weak self] in
       guard let self else { return }
-      self.promptText(title: "Label", initial: self.currentAction()?.label ?? "") { text in
+      ConfigEditorUI.promptText(title: "Label", initial: self.currentAction()?.label ?? "") {
+        text in
         guard var a = self.currentAction() else { return }
         a.label = text.isEmpty ? nil : text
         self.onChange?(.action(a))
@@ -634,11 +635,38 @@ private class ActionCellView: NSTableCellView, NSWindowDelegate {
   }
 
   private func showMoreMenu(anchor: NSView?) {
+    guard let action = currentAction() else { return }
+    var entries = [
+      ConfigEditorUI.MenuEntry(
+        title: ConfigEditorUI.globalShortcutTitle(action.globalShortcut)
+      ) { [weak self] in
+        ConfigEditorUI.promptGlobalShortcut(initial: action.globalShortcut) { shortcut in
+          self?.update { $0.globalShortcut = shortcut }
+        }
+      }
+    ]
+    if action.type == .url || action.type == .application {
+      let scheme = URL(string: action.value)?.scheme ?? "https"
+      let isDefault = action.type == .application || ["http", "https"].contains(scheme)
+      let activates = action.activate ?? isDefault
+      entries.append(
+        ConfigEditorUI.MenuEntry(title: "Bring App to Front", isOn: activates) { [weak self] in
+          // Store only a choice that differs from what happens anyway.
+          self?.update { $0.activate = !activates == isDefault ? nil : !activates }
+        })
+    }
     ConfigEditorUI.presentMoreMenu(
       anchor: anchor,
+      entries: entries,
       onDuplicate: { self.onDuplicate?() },
       onDelete: { self.onDelete?() }
     )
+  }
+
+  private func update(_ change: (inout Action) -> Void) {
+    guard var action = currentAction() else { return }
+    change(&action)
+    onChange?(.action(action))
   }
 
   private func updateButtons(for action: Action) {
@@ -702,7 +730,10 @@ private class ActionCellView: NSTableCellView, NSWindowDelegate {
     case .prompt(let promptTitle):
       let edit = Self.editButton(width: Layout.chooserWidth)
       edit.targetClosure { [weak self] in
-        self?.promptText(title: promptTitle, initial: action.value) { text in
+        ConfigEditorUI.promptText(
+          title: promptTitle, initial: action.value,
+          multiline: action.type == .command || action.type == .text
+        ) { text in
           guard var a = self?.currentAction() else { return }
           a.value = text
           self?.onChange?(.action(a))
@@ -758,7 +789,7 @@ private class ActionCellView: NSTableCellView, NSWindowDelegate {
         return ValueDescriptor(kind: .prompt("Text to type"), display: action.value)
       case .shortcut:
         return ValueDescriptor(
-          kind: .prompt("Shortcut (for example cmd+shift+4)"), display: action.value)
+          kind: .prompt("Shortcut, such as cmd+shift+4 or cmd+k then cmd+s"), display: action.value)
       default:
         return ValueDescriptor(kind: .prompt("Value"), display: action.value)
       }
@@ -838,21 +869,6 @@ private class ActionCellView: NSTableCellView, NSWindowDelegate {
   }
   private static func type(for idx: Int) -> Type {
     [Type.application, .url, .command, .folder, .text, .shortcut][max(0, min(5, idx))]
-  }
-
-  private func promptText(title: String, initial: String, onOK: @escaping (String) -> Void) {
-    let alert = NSAlert()
-    alert.messageText = title
-    alert.addButton(withTitle: "OK")
-    alert.addButton(withTitle: "Cancel")
-    let field = NSTextField(string: initial)
-    field.frame = NSRect(x: 0, y: 0, width: 260, height: 22)
-    alert.accessoryView = field
-    // Focus and select all when the dialog opens
-    alert.window.initialFirstResponder = field
-    field.selectText(nil)
-    let response = alert.runModal()
-    if response == .alertFirstButtonReturn { onOK(field.stringValue) }
   }
 
   // MARK: Key capture logic (replicates SwiftUI KeyButton UX)
@@ -1076,7 +1092,8 @@ private class GroupCellView: NSTableCellView, NSWindowDelegate {
     keyButton.targetClosure { [weak self] in self?.beginKeyCapture() }
     iconButton.targetClosure { [weak self] in self?.showIconMenu(anchor: self?.iconButton) }
     labelButton.targetClosure { [weak self] in
-      self?.prompt(title: "Label", initial: self?.currentGroup()?.label ?? "") { text in
+      ConfigEditorUI.promptText(title: "Label", initial: self?.currentGroup()?.label ?? "") {
+        text in
         guard var g = self?.currentGroup() else { return }
         g.label = text.isEmpty ? nil : text
         self?.onChange?(.group(g))
@@ -1187,20 +1204,6 @@ private class GroupCellView: NSTableCellView, NSWindowDelegate {
 
   private func currentGroup() -> Group? {
     if case .group(let g) = node?.kind { return g } else { return nil }
-  }
-
-  private func prompt(title: String, initial: String?, onOK: @escaping (String) -> Void) {
-    let alert = NSAlert()
-    alert.messageText = title
-    alert.addButton(withTitle: "OK")
-    alert.addButton(withTitle: "Cancel")
-    let field = NSTextField(string: initial ?? "")
-    field.frame = NSRect(x: 0, y: 0, width: 260, height: 22)
-    alert.accessoryView = field
-    // Focus and select all when the dialog opens
-    alert.window.initialFirstResponder = field
-    field.selectText(nil)
-    if alert.runModal() == .alertFirstButtonReturn { onOK(field.stringValue) }
   }
 
   // MARK: Key capture (group)
@@ -1336,11 +1339,50 @@ private class GroupCellView: NSTableCellView, NSWindowDelegate {
   }
 
   private func showMoreMenu(anchor: NSView?) {
+    guard let group = currentGroup() else { return }
+    var entries = [
+      ConfigEditorUI.MenuEntry(title: ConfigEditorUI.globalShortcutTitle(group.globalShortcut)) {
+        [weak self] in
+        ConfigEditorUI.promptGlobalShortcut(initial: group.globalShortcut) { shortcut in
+          self?.update { $0.globalShortcut = shortcut }
+        }
+      }
+    ]
+    if let app = group.app {
+      let name =
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)?
+        .deletingPathExtension().lastPathComponent ?? app
+      entries.append(
+        ConfigEditorUI.MenuEntry(title: "Belongs to \(name)", isOn: true) { [weak self] in
+          self?.update { $0.app = nil }
+        })
+    } else {
+      entries.append(
+        ConfigEditorUI.MenuEntry(title: "Belongs to App…") { [weak self] in self?.pickApp() })
+    }
     ConfigEditorUI.presentMoreMenu(
       anchor: anchor,
+      entries: entries,
       onDuplicate: { self.onDuplicate?() },
       onDelete: { self.onDelete?() }
     )
+  }
+
+  private func pickApp() {
+    let panel = NSOpenPanel()
+    panel.message = "“Open the current app's group” will open this group while the app is in front."
+    panel.allowedContentTypes = [.application]
+    panel.directoryURL = URL(fileURLWithPath: "/Applications")
+    guard panel.runModal() == .OK, let url = panel.url,
+      let identifier = Bundle(url: url)?.bundleIdentifier
+    else { return }
+    update { $0.app = identifier }
+  }
+
+  private func update(_ change: (inout Group) -> Void) {
+    guard var group = currentGroup() else { return }
+    change(&group)
+    onChange?(.group(group))
   }
 }
 
@@ -1433,6 +1475,15 @@ private class EditorNode: NSObject {
 
   private func deepCopy(newParent: EditorNode?) -> EditorNode {
     let copy = EditorNode(kind: kind, parent: newParent)
+    // A global shortcut can belong to one item only.
+    switch kind {
+    case .action(var action):
+      action.globalShortcut = nil
+      copy.kind = .action(action)
+    case .group(var group):
+      group.globalShortcut = nil
+      copy.kind = .group(group)
+    }
     copy.children = children.map { $0.deepCopy(newParent: copy) }
     return copy
   }

@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Keywink skin preview</title>
+<!-- Development preview. Serve the repository root, then open /docs/skins/preview.html?skin=Phosphor -->
+<style>
+  body { margin: 0; font: 14px system-ui; min-height: 100vh; background: #7a86a8 linear-gradient(160deg, #a7b6d8, #5a5680); }
+  nav { position: fixed; inset: 0 0 auto; display: flex; gap: 12px; padding: 10px; background: #fffb; z-index: 1 }
+  iframe { border: 0; position: absolute; inset: 60px 0 0; margin: auto; background: transparent }
+</style>
+<nav><b id="name"></b> <span>Type O, S, wrong keys, Backspace, Escape. Click works too.</span></nav>
+<iframe id="skin"></iframe>
+<script type="module">
+  const name = new URLSearchParams(location.search).get("skin");
+  const base = `/skins/${name}.keywinkskin/`;
+  const manifest = await (await fetch(base + "skin.json")).json();
+  const own = await fetch(base + "skin.html");
+  const body = own.ok ? await own.text() : await (await fetch("/Keywink/Skins/default.html")).text();
+  const frame = document.querySelector("#skin");
+  document.querySelector("#name").textContent = manifest.name;
+  frame.width = manifest.width; frame.height = manifest.height;
+  frame.srcdoc = `<!doctype html><base href="${base}"><link rel="stylesheet" href="skin.css"><body>${body}</body>`;
+  await new Promise((done) => (frame.onload = done));
+  const script = frame.contentDocument.createElement("script");
+  script.textContent = await (await fetch("/Keywink/Skins/engine.js")).text();
+  frame.contentDocument.head.append(script);
+  const skin = frame.contentWindow.KeywinkSkin;
+
+  const icon = (hue, text) => "data:image/svg+xml," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><rect width="36" height="36" rx="8" fill="hsl(${hue} 60% 50%)"/><text x="18" y="25" font-family="system-ui" font-size="20" font-weight="700" text-anchor="middle" fill="#fff">${text}</text></svg>`);
+  const item = (key, label, type, hue, extra = {}) =>
+    ({ key, glyph: key, label, type, detail: type, icon: icon(hue, label[0]), ...extra });
+  const tree = { "": [
+      item("o", "Open", "group", 260, { shortcut: "✦ O" }), item("t", "Terminal", "application", 220),
+      item("b", "Browser", "application", 200), item("m", "Messages", "application", 130),
+      item("s", "Snippets", "group", 30), item("w", "Windows", "group", 300),
+      item("d", "Downloads", "folder", 190), item("g", "GitHub", "url", 0) ],
+    o: [ item("c", "Calendar", "application", 0), item("f", "Finder", "application", 210),
+      item("n", "Notes", "application", 45), item("p", "A project with quite a long name indeed", "folder", 280) ],
+    s: [ item("e", "Email address", "text", 160), item("r", "Reply", "text", 100), item("2", "Screenshot", "shortcut", 330) ],
+    w: Array.from("abcdefghijklmnop", (key, i) => item(key, `Window layout ${i + 1}`, "command", i * 20)) };
+  const labels = { o: "Open", s: "Snippets", w: "Windows" };
+  let path = [];
+  const draw = (state = "open") => skin.render({ state, path: path.map((key) => ({ key, label: labels[key] })),
+    sequence: ["✦ W", ...path], lastKey: path.at(-1) ?? null, app: "Safari", items: tree[path.at(-1) ?? ""] });
+  const press = (key) => {
+    const hit = tree[path.at(-1) ?? ""].find((entry) => entry.key === key);
+    if (!hit) skin.reject();
+    else if (hit.type === "group") { path.push(key); draw(); }
+    else { skin.setState("closing"); setTimeout(() => { path = []; draw(); }, 900); }
+  };
+  skin.start((message) => message.choose ? press(message.choose) : message.back ? (path.pop(), draw()) : close());
+  const close = () => { skin.setState("closing"); setTimeout(() => { path = []; draw(); }, 900); };
+  const keys = (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === "Backspace") { event.preventDefault(); path.pop(); draw(); }
+    else if (event.key === "Escape") close();
+    else if (event.key.length === 1) press(event.key.toLowerCase());
+  };
+  addEventListener("keydown", keys);
+  frame.contentWindow.addEventListener("keydown", keys);
+  draw();
+  document.body.dataset.ready = "";
+</script>

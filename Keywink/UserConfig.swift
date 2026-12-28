@@ -66,6 +66,10 @@ class UserConfig: ObservableObject {
 
   @Published private(set) var format: ConfigFormat = .json
   var fileName: String { format.fileName }
+  /// Why the file on disk could not be used after another program changed it. The last working
+  /// configuration stays active meanwhile.
+  @Published private(set) var fileError: String?
+  private var fileWatcher: ConfigFileWatcher?
   private let alertHandler: AlertHandler
   private let fileManager: FileManager
   private let defaultDirectoryResolver: () -> String
@@ -75,6 +79,8 @@ class UserConfig: ObservableObject {
   private var isLoading = false
   private let configIOQueue = DispatchQueue(label: "ConfigIO", qos: .userInitiated)
   private var saveWorkItem: DispatchWorkItem?
+  private var savePending = false
+  private var saveGeneration: UInt = 0
   private var ioRevision: UInt = 0
 
   init(
@@ -106,6 +112,71 @@ class UserConfig: ObservableObject {
     loadConfig(suppressAlerts: true, sendReloadEvent: true)
   }
 
+  /// Follows changes that other programs make to the configuration file.
+  func startWatching() {
+    fileWatcher = ConfigFileWatcher(file: url) { [weak self] in self?.reloadIfChangedOnDisk() }
+  }
+
+  /// Uses the configuration in a newly chosen directory, or creates it from the current one.
+  func directoryDidChange() {
+    guard fileManager.fileExists(atPath: configDirectoryReader()) else { return }
+    invalidatePendingIO()
+    let detected = ConfigFormat.detect(in: configDirectoryReader(), fileManager: fileManager)
+    if fileManager.fileExists(
+      atPath: (configDirectoryReader() as NSString).appendingPathComponent(detected.fileName))
+    {
+      format = detected
+      reloadIfChangedOnDisk()
+    } else if root != emptyRoot {
+      lastReadChecksum = nil
+      saveConfig()
+    }
+    if fileWatcher != nil { startWatching() }
+  }
+
+  /// Loads the file quietly when its content differs from what Keywink last read or wrote. A
+  /// file that does not parse, for example halfway through an edit, changes nothing.
+  func reloadIfChangedOnDisk() {
+    // An edit in Settings is about to be saved; saving detects the conflict and asks.
+    guard !savePending else { return }
+    let detected = ConfigFormat.detect(in: configDirectoryReader(), fileManager: fileManager)
+    let detectedPath = (configDirectoryReader() as NSString).appendingPathComponent(
+      detected.fileName)
+    guard let text = try? String(contentsOfFile: detectedPath, encoding: .utf8) else { return }
+    let checksum = calculateChecksum(text)
+    guard checksum != lastReadChecksum || detected != format else {
+      fileError = nil
+      return
+    }
+    do {
+      let loaded = try Self.decode(text, as: detected)
+      invalidatePendingIO()
+      isLoading = true
+      format = detected
+      root = loaded
+      isLoading = false
+      lastReadChecksum = checksum
+      setValidationErrors(ConfigValidator.validate(group: loaded))
+      fileError = nil
+    } catch {
+      fileError = Self.describe(error)
+    }
+  }
+
+  /// A short, readable reason. Decoding errors otherwise print their whole internal structure.
+  static func describe(_ error: Error) -> String {
+    guard let decodingError = error as? DecodingError else { return error.localizedDescription }
+    let context: DecodingError.Context
+    switch decodingError {
+    case .dataCorrupted(let c), .keyNotFound(_, let c), .typeMismatch(_, let c),
+      .valueNotFound(_, let c):
+      context = c
+    @unknown default: return error.localizedDescription
+    }
+    let underlying = (context.underlyingError as NSError?)?.userInfo["NSDebugDescription"]
+    return underlying as? String ?? context.debugDescription
+  }
+
   /// Rewrites the configuration in `newFormat`, keeps the previous file as a backup, and
   /// returns the backup location. Does nothing when the format is already in use.
   @discardableResult
@@ -133,6 +204,34 @@ class UserConfig: ObservableObject {
     return backupURL
   }
 
+  /// Adds the items of another configuration to the current one and returns how many keys were
+  /// already taken. Groups with the same key are combined; existing actions always win.
+  @discardableResult
+  func mergeConfig(from sourceURL: URL) throws -> Int {
+    let imported = try readImport(from: sourceURL.standardizedFileURL).root
+    let (merged, skipped) = root.merging(imported)
+    root = merged
+    return skipped
+  }
+
+  private func readImport(from sourceURL: URL) throws -> (
+    root: Group, data: Data, format: ConfigFormat
+  ) {
+    guard let sourceFormat = ConfigFormat(fileExtension: sourceURL.pathExtension) else {
+      throw ConfigImportError.unsupportedFormat(sourceURL.pathExtension)
+    }
+    let data = try Data(contentsOf: sourceURL)
+    guard let text = String(data: data, encoding: .utf8) else {
+      throw ConfigImportError.notText
+    }
+    let importedRoot = try Self.decode(text, as: sourceFormat)
+    let errors = ConfigValidator.validate(group: importedRoot)
+    guard errors.isEmpty else {
+      throw ConfigImportError.validationFailed(errors)
+    }
+    return (importedRoot, data, sourceFormat)
+  }
+
   @discardableResult
   func importConfig(from sourceURL: URL) throws -> URL? {
     let sourceURL = sourceURL.standardizedFileURL.resolvingSymlinksInPath()
@@ -142,18 +241,7 @@ class UserConfig: ObservableObject {
       throw ConfigImportError.sourceMatchesDestination
     }
 
-    guard let sourceFormat = ConfigFormat(fileExtension: sourceURL.pathExtension) else {
-      throw ConfigImportError.unsupportedFormat(sourceURL.pathExtension)
-    }
-    let sourceData = try Data(contentsOf: sourceURL)
-    guard let sourceText = String(data: sourceData, encoding: .utf8) else {
-      throw ConfigImportError.notText
-    }
-    let importedRoot = try Self.decode(sourceText, as: sourceFormat)
-    let errors = ConfigValidator.validate(group: importedRoot)
-    guard errors.isEmpty else {
-      throw ConfigImportError.validationFailed(errors)
-    }
+    let (importedRoot, sourceData, sourceFormat) = try readImport(from: sourceURL)
     // Same format: keep the file byte for byte. Otherwise re-encode for the current format.
     let data = sourceFormat == format ? sourceData : try Self.encode(importedRoot, as: format)
 
@@ -190,9 +278,9 @@ class UserConfig: ObservableObject {
 
   func saveConfig() {
     // Check for file conflicts before saving
-    if let lastChecksum = lastReadChecksum, exists {
+    if exists {
       let currentChecksum = getCurrentFileChecksum()
-      if currentChecksum != lastChecksum {
+      if currentChecksum != lastReadChecksum {
         let result = alertHandler.showAlert(
           style: .warning,
           message: "Configuration file changed on disk",
@@ -235,6 +323,9 @@ class UserConfig: ObservableObject {
     let currentRoot = root
     let currentFormat = format
     let revision = ioRevision
+    savePending = true
+    saveGeneration &+= 1
+    let generation = saveGeneration
     let workItem = DispatchWorkItem { [weak self] in
       guard let self = self else { return }
 
@@ -242,11 +333,14 @@ class UserConfig: ObservableObject {
         let jsonData = try Self.encode(currentRoot, as: currentFormat)
 
         // Check conflicts on background queue first, then switch to main for UI
-        if let lastChecksum = self.lastReadChecksum, self.exists {
+        // A file that never loaded counts as changed too, so a typo in a hand-edited file
+        // cannot be overwritten silently.
+        if self.exists {
           let currentChecksum = self.getCurrentFileChecksum()
-          if currentChecksum != lastChecksum {
+          if currentChecksum != self.lastReadChecksum {
             DispatchQueue.main.async {
               guard self.ioRevision == revision else { return }
+              self.finishSave(generation)
               let result = self.alertHandler.showAlert(
                 style: .warning,
                 message: "Configuration file changed on disk",
@@ -267,7 +361,7 @@ class UserConfig: ObservableObject {
 
               // Continue with save after conflict resolution
               self.performSaveWithData(
-                jsonData, currentRoot: currentRoot, revision: revision)
+                jsonData, currentRoot: currentRoot, revision: revision, generation: generation)
             }
             return
           }
@@ -276,11 +370,12 @@ class UserConfig: ObservableObject {
         DispatchQueue.main.async {
           guard self.ioRevision == revision else { return }
           self.performSaveWithData(
-            jsonData, currentRoot: currentRoot, revision: revision)
+            jsonData, currentRoot: currentRoot, revision: revision, generation: generation)
         }
       } catch {
         DispatchQueue.main.async {
           guard self.ioRevision == revision else { return }
+          self.finishSave(generation)
           self.handleError(error, critical: true)
         }
       }
@@ -292,8 +387,13 @@ class UserConfig: ObservableObject {
     configIOQueue.asyncAfter(deadline: .now() + .milliseconds(300), execute: workItem)
   }
 
+  /// Marks a save as done unless a newer edit is already waiting.
+  private func finishSave(_ generation: UInt) {
+    if generation == saveGeneration { savePending = false }
+  }
+
   private func performSaveWithData(
-    _ jsonData: Data, currentRoot: Group, revision: UInt
+    _ jsonData: Data, currentRoot: Group, revision: UInt, generation: UInt
   ) {
     guard ioRevision == revision else { return }
 
@@ -312,10 +412,13 @@ class UserConfig: ObservableObject {
           guard self.ioRevision == revision else { return }
           // Update checksum on main queue using data directly
           self.lastReadChecksum = self.calculateChecksum(jsonData)
+          self.fileError = nil
+          self.finishSave(generation)
         }
       } catch {
         DispatchQueue.main.async {
           guard self.ioRevision == revision else { return }
+          self.finishSave(generation)
           self.handleError(error, critical: true)
         }
       }
@@ -516,7 +619,9 @@ class UserConfig: ObservableObject {
         self.root = loaded.root
         self.lastReadChecksum = loaded.checksum
         self.setValidationErrors(loaded.validationErrors)
+        self.fileError = nil
       case .failure(let error):
+        self.fileError = Self.describe(error)
         self.handleError(error, critical: false)
       }
       self.isLoading = false
@@ -558,6 +663,7 @@ class UserConfig: ObservableObject {
     ioRevision &+= 1
     saveWorkItem?.cancel()
     saveWorkItem = nil
+    savePending = false
   }
 
   // MARK: - Validation
@@ -652,6 +758,7 @@ protocol Item {
   var label: String? { get }
   var displayName: String { get }
   var iconPath: String? { get set }
+  var globalShortcut: String? { get set }
 }
 
 struct Action: Item, Codable, Equatable {
@@ -663,6 +770,11 @@ struct Action: Item, Codable, Equatable {
   var label: String?
   var value: String
   var iconPath: String?
+  /// Whether opening the target brings its app to the front. `nil` keeps the default: web
+  /// links and applications come forward, other URL schemes stay in the background.
+  var activate: Bool?
+  /// Global shortcut such as "hyper+t" that runs this action without opening the guide.
+  var globalShortcut: String?
 
   var displayName: String {
     guard let labelValue = label else { return bestGuessDisplayName }
@@ -690,11 +802,20 @@ struct Action: Item, Codable, Equatable {
       return value
     }
   }
-  private enum CodingKeys: String, CodingKey { case key, type, label, value, iconPath }
+  /// Compares what is saved. The identity used by the editor differs after every load.
+  static func == (lhs: Action, rhs: Action) -> Bool {
+    lhs.key == rhs.key && lhs.type == rhs.type && lhs.label == rhs.label && lhs.value == rhs.value
+      && lhs.iconPath == rhs.iconPath && lhs.activate == rhs.activate
+      && lhs.globalShortcut == rhs.globalShortcut
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case key, type, label, value, iconPath, activate, globalShortcut
+  }
 
   init(
     uiid: UUID = UUID(), key: String?, type: Type, label: String? = nil, value: String,
-    iconPath: String? = nil
+    iconPath: String? = nil, activate: Bool? = nil, globalShortcut: String? = nil
   ) {
     self.uiid = uiid
     self.key = key
@@ -702,6 +823,8 @@ struct Action: Item, Codable, Equatable {
     self.label = label
     self.value = value
     self.iconPath = iconPath
+    self.activate = activate
+    self.globalShortcut = globalShortcut
   }
 
   init(from decoder: Decoder) throws {
@@ -712,6 +835,8 @@ struct Action: Item, Codable, Equatable {
     self.label = try c.decodeIfPresent(String.self, forKey: .label)
     self.value = try c.decode(String.self, forKey: .value)
     self.iconPath = try c.decodeIfPresent(String.self, forKey: .iconPath)
+    self.activate = try c.decodeIfPresent(Bool.self, forKey: .activate)
+    self.globalShortcut = try c.decodeIfPresent(String.self, forKey: .globalShortcut)
   }
 
   func encode(to encoder: Encoder) throws {
@@ -725,6 +850,8 @@ struct Action: Item, Codable, Equatable {
     try c.encode(value, forKey: .value)
     if let l = label, !l.isEmpty { try c.encode(l, forKey: .label) }
     try c.encodeIfPresent(iconPath, forKey: .iconPath)
+    try c.encodeIfPresent(activate, forKey: .activate)
+    try c.encodeIfPresent(globalShortcut, forKey: .globalShortcut)
   }
 }
 
@@ -736,6 +863,11 @@ struct Group: Item, Codable, Equatable {
   var type: Type = .group
   var label: String?
   var iconPath: String?
+  /// Global shortcut such as "hyper+o" that opens this group directly, at any depth.
+  var globalShortcut: String?
+  /// Bundle identifier of the app this group belongs to. "Open the current app's group"
+  /// jumps here while that app is in front.
+  var app: String?
   var actions: [ActionOrGroup]
 
   var displayName: String {
@@ -746,19 +878,25 @@ struct Group: Item, Codable, Equatable {
 
   static func == (lhs: Group, rhs: Group) -> Bool {
     return lhs.key == rhs.key && lhs.type == rhs.type && lhs.label == rhs.label
-      && lhs.iconPath == rhs.iconPath && lhs.actions == rhs.actions
+      && lhs.iconPath == rhs.iconPath && lhs.globalShortcut == rhs.globalShortcut
+      && lhs.app == rhs.app && lhs.actions == rhs.actions
   }
-  private enum CodingKeys: String, CodingKey { case key, type, label, iconPath, actions }
+  private enum CodingKeys: String, CodingKey {
+    case key, type, label, iconPath, globalShortcut, app, actions
+  }
 
   init(
     uiid: UUID = UUID(), key: String?, type: Type = .group, label: String? = nil,
-    iconPath: String? = nil, actions: [ActionOrGroup]
+    iconPath: String? = nil, globalShortcut: String? = nil, app: String? = nil,
+    actions: [ActionOrGroup]
   ) {
     self.uiid = uiid
     self.key = key
     self.type = type
     self.label = label
     self.iconPath = iconPath
+    self.globalShortcut = globalShortcut
+    self.app = app
     self.actions = actions
   }
 
@@ -769,6 +907,8 @@ struct Group: Item, Codable, Equatable {
     self.type = .group
     self.label = try c.decodeIfPresent(String.self, forKey: .label)
     self.iconPath = try c.decodeIfPresent(String.self, forKey: .iconPath)
+    self.globalShortcut = try c.decodeIfPresent(String.self, forKey: .globalShortcut)
+    self.app = try c.decodeIfPresent(String.self, forKey: .app)
     self.actions = try c.decode([ActionOrGroup].self, forKey: .actions)
   }
 
@@ -783,6 +923,51 @@ struct Group: Item, Codable, Equatable {
     try c.encode(actions, forKey: .actions)
     if let l = label, !l.isEmpty { try c.encode(l, forKey: .label) }
     try c.encodeIfPresent(iconPath, forKey: .iconPath)
+    try c.encodeIfPresent(globalShortcut, forKey: .globalShortcut)
+    try c.encodeIfPresent(app, forKey: .app)
+  }
+}
+
+extension Group {
+  /// Combines two groups. Items whose key is free are appended, groups that share a key are
+  /// combined recursively, and everything else that collides is counted as skipped.
+  func merging(_ other: Group) -> (group: Group, skipped: Int) {
+    func normalized(_ item: ActionOrGroup) -> String? {
+      guard let key = item.item.key, !key.isEmpty else { return nil }
+      return KeyMaps.glyph(for: key) ?? key
+    }
+
+    var result = self
+    var skipped = 0
+    for item in other.actions {
+      guard let key = normalized(item),
+        let index = result.actions.firstIndex(where: { normalized($0) == key })
+      else {
+        result.actions.append(item)
+        continue
+      }
+      switch (result.actions[index], item) {
+      case (.group(let mine), .group(let theirs)):
+        let merged = mine.merging(theirs)
+        result.actions[index] = .group(merged.group)
+        skipped += merged.skipped
+      case (let mine, let theirs) where mine == theirs:
+        break
+      default:
+        skipped += 1
+      }
+    }
+    return (result, skipped)
+  }
+
+  /// Index path of the first group that belongs to the app with this bundle identifier.
+  func path(forApp bundleIdentifier: String) -> [Int]? {
+    for (index, item) in actions.enumerated() {
+      guard case .group(let group) = item else { continue }
+      if group.app?.caseInsensitiveCompare(bundleIdentifier) == .orderedSame { return [index] }
+      if let nested = group.path(forApp: bundleIdentifier) { return [index] + nested }
+    }
+    return nil
   }
 }
 
@@ -797,9 +982,7 @@ enum ActionOrGroup: Codable, Equatable {
     }
   }
 
-  private enum CodingKeys: String, CodingKey {
-    case key, type, value, actions, label, iconPath
-  }
+  private enum CodingKeys: String, CodingKey { case type }
 
   var uiid: UUID {
     switch self {
@@ -810,52 +993,16 @@ enum ActionOrGroup: Codable, Equatable {
 
   init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
-    let key = try container.decode(String?.self, forKey: .key)
-    let type = try container.decode(Type.self, forKey: .type)
-    let label = try container.decodeIfPresent(String.self, forKey: .label)
-    let iconPath = try container.decodeIfPresent(String.self, forKey: .iconPath)
-
-    switch type {
-    case .group:
-      let actions = try container.decode([ActionOrGroup].self, forKey: .actions)
-      self = .group(Group(key: key, label: label, iconPath: iconPath, actions: actions))
-    default:
-      let value = try container.decode(String.self, forKey: .value)
-      self = .action(Action(key: key, type: type, label: label, value: value, iconPath: iconPath))
+    switch try container.decode(Type.self, forKey: .type) {
+    case .group: self = .group(try Group(from: decoder))
+    default: self = .action(try Action(from: decoder))
     }
   }
 
   func encode(to encoder: Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
     switch self {
-    case .action(let action):
-      // Always encode key in textual form for JSON
-      if let keyValue = action.key {
-        let textualKey = KeyMaps.text(for: keyValue) ?? keyValue
-        try container.encode(textualKey, forKey: .key)
-      } else {
-        try container.encodeIfPresent(action.key, forKey: .key)
-      }
-      try container.encode(action.type, forKey: .type)
-      try container.encode(action.value, forKey: .value)
-      if action.label != nil && !action.label!.isEmpty {
-        try container.encodeIfPresent(action.label, forKey: .label)
-      }
-      try container.encodeIfPresent(action.iconPath, forKey: .iconPath)
-    case .group(let group):
-      // Always encode key in textual form for JSON
-      if let keyValue = group.key {
-        let textualKey = KeyMaps.text(for: keyValue) ?? keyValue
-        try container.encode(textualKey, forKey: .key)
-      } else {
-        try container.encodeIfPresent(group.key, forKey: .key)
-      }
-      try container.encode(Type.group, forKey: .type)
-      try container.encode(group.actions, forKey: .actions)
-      if group.label != nil && !group.label!.isEmpty {
-        try container.encodeIfPresent(group.label, forKey: .label)
-      }
-      try container.encodeIfPresent(group.iconPath, forKey: .iconPath)
+    case .action(let action): try action.encode(to: encoder)
+    case .group(let group): try group.encode(to: encoder)
     }
   }
 }

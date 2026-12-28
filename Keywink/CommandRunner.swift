@@ -48,6 +48,16 @@ class CommandRunner {
     }
   }
 
+  /// The user's login shell. The account record is asked first because `SHELL` in the
+  /// environment keeps its old value until the next login after `chsh`.
+  static var loginShell: String {
+    if let entry = getpwuid(getuid()), let shell = entry.pointee.pw_shell {
+      let path = String(cString: shell)
+      if FileManager.default.isExecutableFile(atPath: path) { return path }
+    }
+    return ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/sh"
+  }
+
   private static func executeSynchronously(_ command: String) throws -> Execution {
     let fileManager = FileManager.default
     let temporaryDirectory = fileManager.temporaryDirectory.appendingPathComponent(
@@ -72,8 +82,7 @@ class CommandRunner {
     let task = Process()
     task.standardOutput = outputHandle
     task.standardError = errorHandle
-    task.executableURL = URL(
-      fileURLWithPath: ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/sh")
+    task.executableURL = URL(fileURLWithPath: loginShell)
     task.arguments = ["-c", command]
 
     try task.run()

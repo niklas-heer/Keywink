@@ -1,0 +1,93 @@
+* { box-sizing: border-box }
+body { margin: 16px; font: 15px -apple-system, system-ui; color: #24292c }
+main {
+  padding: 0 11px;
+  border: 2px solid #252627;
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(#fff2 0 1px, #1d273511 1px 2px, transparent 2px 3px),
+    linear-gradient(105deg, #989ea6, #eee 18%, #acafb3 52%, #e1e3e3 83%, #989da4);
+  box-shadow: inset 1px 2px 1px #fff, inset -2px -3px 1px #5b5e63, 0 4px 12px #07091469;
+}
+header, footer, .strip, .status, li { display: flex; align-items: center }
+header, footer { gap: 10px; height: 40px; padding: 0 2px }
+footer { height: 25px }
+.screw {
+  width: 11px; height: 11px; border: 1px solid #686d71; border-radius: 50%;
+  background: linear-gradient(140deg, #ddd, #92999b 39%, #36393c 40% 54%, #eee 56%, #73767b);
+  box-shadow: 0 1px #fff9, 0 -1px 1px #0006;
+}
+.grille {
+  flex: 1; height: 10px;
+  background: repeating-linear-gradient(#545961 0 1px, #fff9 1px 2px, transparent 2px 4px);
+}
+strong, .strip { font-weight: 900; text-transform: uppercase; text-shadow: 0 1px #fff; letter-spacing: 1.5px }
+strong { font-size: 15px; font-style: italic }
+strong::before { content: ""; display: inline-block; width: 18px; height: 12px; margin-right: 7px;
+  background: repeating-linear-gradient(90deg, #a1330a 0 4px, transparent 4px 6px);
+  transform: skew(-20deg) }
+button {
+  background: linear-gradient(#fdfdfd, #b2b4bc 50%, #979ca4 51%, #c9cbd0);
+  font: bold 15px/18px system-ui; color: #1d2027; text-shadow: 0 1px white;
+  border: 1px solid #464a54; border-radius: 4px; padding: 1px 10px;
+  box-shadow: inset 0 1px #fff, 0 1px #fff9, inset 0 -2px #70737c;
+  cursor: pointer;
+}
+button:active { background: #aaa }
+section, ol {
+  border-radius: 5px; background: #10191c; color: #ebf9fc;
+  box-shadow: 0 1px #fff, 0 -1px #3b3d42, inset 0 3px 6px #0009;
+  border: 3px solid #24262d;
+}
+section {
+  display: flex; align-items: center; padding: 10px 14px; height: 85px; gap: 10px;
+  background: repeating-linear-gradient(transparent 0 2px, #0003 2px 3px), linear-gradient(#203337, #101c20 51%, #0c1517 52%);
+  font-family: Menlo, monospace; color: #afff94; text-shadow: 0 0 6px #84ff7266;
+}
+.readout { flex: 1; min-width: 0 }
+.status { gap: 12px; font-size: 13px }
+.status b { background: #b2fa91; color: #152412; text-shadow: none; padding: 1px 5px }
+.track { font-size: 23px; font-weight: bold; margin-top: 5px }
+[data-kw="path"][data-empty]::before { content: "Keywink" }
+span, em, kbd, small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.track span { display: block; direction: rtl; unicode-bidi: plaintext; text-align: left }
+.levels {
+  height: 50px; display: flex; gap: 3px; align-items: end;
+  background: repeating-linear-gradient(90deg, #92ffae12 0 6px, transparent 6px 9px);
+  -webkit-mask: repeating-linear-gradient(to top, black 0 3px, transparent 3px 5px);
+}
+.levels i {
+  width: 6px; height: 90%;
+  background: linear-gradient(to top, #59eba7, #c0ff7b 48%, #ffd251 69%, #ff603d 82%);
+  background-size: 100% 50px; background-position: bottom;
+}
+.levels i:nth-child(3n) { height: 50% }
+.levels i:nth-child(4n) { height: 70% }
+.levels i:nth-child(5n+1) { height: 30% }
+.strip { height: 30px; font-size: 11px; gap: 6px }
+.strip i { margin: 0 5px; height: 4px; flex: 1; background: #474950; border-bottom: 1px solid white }
+ol { overflow: auto; margin: 0; padding: 1px; max-height: 288px; background: #121b26 }
+li { height: 35px; gap: 12px; padding: 0 11px; cursor: pointer; font-weight: 550 }
+li:nth-child(even) { background: #1a2635 }
+li:hover { background: #334960 }
+kbd {
+  flex: none; min-width: 26px; max-width: 30%; padding: 1px 5px;
+  border: 1px solid #865535; border-radius: 3px; color: #ffc274; background: #33241d;
+  font: bold 16px Menlo, monospace; text-align: center;
+}
+small, em { font: 12px Menlo, monospace; color: #b9c9de; max-width: 25% }
+small { margin-left: auto }
+em { flex: none; width: 95px; text-align: right; text-transform: uppercase }
+[data-type="group"] em { color: #acfa9e }
+[data-type="group"] em::after { content: " ▸" }
+[data-kw-state="error"] section { color: #ff9a76; border-color: #db5a31 }
+[data-kw-state="error"] .status b { display: none }
+[data-kw-state="error"] .status::before { content: "UNBOUND KEY"; white-space: nowrap }
+[data-kw-state="closing"] main { opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes meter { 0%, 100% { transform: translateY(0) } 40% { transform: translateY(15px) } 70% { transform: translateY(5px) } }
+  .levels i { animation: meter 1.3s steps(3) infinite }
+  .levels i:nth-child(even) { animation-duration: 1.9s; animation-delay: -.6s }
+  .levels i:nth-child(3n) { animation-delay: -.8s }
+  [data-kw-state="closing"] main { transition: opacity 100ms }
+}

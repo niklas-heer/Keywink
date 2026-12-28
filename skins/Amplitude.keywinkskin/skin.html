@@ -1,0 +1,26 @@
+<main>
+  <header>
+    <i class="screw"></i><strong>Amplitude</strong><i class="grille"></i>
+    <button data-kw="back" aria-label="Back">◀◀</button>
+    <button data-kw="close" aria-label="Close">⏏</button>
+  </header>
+  <section>
+    <div class="readout">
+      <div class="status"><b>PLAY</b><span data-kw="sequence"></span></div>
+      <div class="track"><span data-kw="path"></span></div>
+    </div>
+    <div class="levels" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+  </section>
+  <div class="strip">Playlist <i></i><span data-kw="count"></span> keys</div>
+  <ol data-kw="items">
+    <template>
+      <li><kbd data-kw="key"></kbd><span data-kw="label"></span>
+        <small data-kw="shortcut"></small><em data-kw="detail"></em>
+      </li>
+    </template>
+  </ol>
+  <footer><i class="screw"></i><i class="grille"></i><i class="screw"></i></footer>
+</main>

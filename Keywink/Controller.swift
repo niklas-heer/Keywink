@@ -32,6 +32,14 @@ class Controller {
   /// While a sticky-mode action is running, another app may take focus. Until this deadline
   /// passes the panel re-takes key status instead of hiding (upstream Leader Key issue #223).
   private var stickyGraceDeadline: Date?
+  private let pressedModifiers: () -> NSEvent.ModifierFlags
+
+  /// Modifiers still held down from the shortcut that opened the guide. They do not count for
+  /// the next keys, so Hyper+W followed by T works without letting go of Hyper first.
+  private var heldModifiers: NSEvent.ModifierFlags = []
+  private var isHiding = false
+  private var autoHideTimer: Timer?
+  private var shownLook: [String] = []
   static let stickyGracePeriod: TimeInterval = 1.5
 
   private var cancellables = Set<AnyCancellable>()
@@ -40,9 +48,10 @@ class Controller {
     userState: UserState, userConfig: UserConfig,
     usage: UsageStatistics = .shared,
     sourceApplication: @escaping () -> (id: String, name: String) = {
-      let app = NSWorkspace.shared.frontmostApplication
+      let app = MainActor.assumeIsolated { ActiveApplication.shared.current }
       return (app?.bundleIdentifier ?? "unknown", app?.localizedName ?? "Unknown application")
     },
+    pressedModifiers: @escaping () -> NSEvent.ModifierFlags = { NSEvent.modifierFlags },
     actionRunner: ((Action) -> Void)? = nil
   ) {
     self.userState = userState
@@ -50,11 +59,15 @@ class Controller {
     self.usage = usage
     self.sourceApplication = sourceApplication
     self.actionRunner = actionRunner
+    self.pressedModifiers = pressedModifiers
 
-    Task {
-      for await value in Defaults.updates(.theme) {
-        let windowClass = Theme.classFor(value)
-        self.window = await windowClass.init(controller: self)
+    // The window must exist before the first shortcut or URL can ask for it.
+    MainActor.assumeIsolated { replaceWindow() }
+    Task { @MainActor [weak self] in
+      for await _ in Defaults.updates([.theme, .skin], initial: false) {
+        guard let self else { return }
+        // Choosing a skin changes both settings; one new window is enough.
+        if self.shownLook != Self.chosenLook { self.replaceWindow() }
       }
     }
 
@@ -76,7 +89,30 @@ class Controller {
     self.cheatsheetWindow = Cheatsheet.createWindow(for: userState)
   }
 
+  private static var chosenLook: [String] {
+    let theme = Defaults[.theme]
+    return theme == .skin ? [theme.rawValue, Defaults[.skin]] : [theme.rawValue]
+  }
+
+  @MainActor
+  private func replaceWindow() {
+    shownLook = Self.chosenLook
+    let old = window
+    window = Theme.classFor(Defaults[.theme]).init(controller: self)
+    // The new window takes the keyboard before the old one goes. The other way round, focus
+    // passes through the app in front and the notice of losing it closes the new window.
+    old?.delegate = nil
+    if old?.isVisible == true { show() }
+    old?.orderOut(nil)
+  }
+
   func show() {
+    isHiding = false
+    if !window.isVisible {
+      heldModifiers = pressedModifiers().intersection(.deviceIndependentFlagsMask)
+      heldModifiers.remove(.capsLock)
+    }
+    restartAutoHide()
     if !window.isVisible && !userState.isShowingRefreshState {
       let source = sourceApplication()
       userState.sourceAppID = source.id
@@ -110,6 +146,63 @@ class Controller {
     recordCurrentGroupView()
   }
 
+  /// Opens the group at an index path, for global shortcuts written in the configuration.
+  func openGroup(at path: [Int]) {
+    guard userState.open(path: path) else { return }
+    show()
+    recordCurrentGroupView()
+  }
+
+  /// Runs or opens the item at an index path without going through the guide.
+  func trigger(at path: [Int]) {
+    switch ConfigValidator.findItem(in: userConfig.root, at: path) {
+    case .group: openGroup(at: path)
+    case .action(let action):
+      if Defaults[.trackUsage] {
+        let source = sourceApplication()
+        usage.recordAction(path: keys(along: path), appID: source.id)
+      }
+      if window.isVisible {
+        hide(immediately: true) { self.runAction(action) }
+      } else {
+        runAction(action)
+      }
+    case nil: break
+    }
+  }
+
+  private func keys(along path: [Int]) -> [String] {
+    path.indices.compactMap {
+      ConfigValidator.findItem(in: userConfig.root, at: Array(path[...$0]))?.item.key
+    }
+  }
+
+  /// Opens the group that belongs to the app in front, or the root when there is none.
+  func openCurrentAppGroup() {
+    if let path = userConfig.root.path(forApp: sourceApplication().id) {
+      openGroup(at: path)
+    } else {
+      userState.clear()
+      show()
+    }
+  }
+
+  func modifiersChanged(_ flags: NSEvent.ModifierFlags) {
+    heldModifiers.formIntersection(flags)
+  }
+
+  private func restartAutoHide() {
+    autoHideTimer?.invalidate()
+    autoHideTimer = nil
+    let seconds = Defaults[.autoHideSeconds]
+    guard seconds > 0, !userState.isShowingRefreshState else { return }
+    autoHideTimer = Timer.scheduledTimer(
+      withTimeInterval: TimeInterval(seconds), repeats: false
+    ) { [weak self] _ in
+      self?.hide()
+    }
+  }
+
   func goBack() {
     guard !userState.navigationPath.isEmpty else { return }
     userState.goBack()
@@ -136,6 +229,7 @@ class Controller {
   /// Windows call this when they stop being key. During the sticky grace period the panel
   /// stays open and takes key status back, so a launched app does not end sticky mode.
   func windowDidResignKey() {
+    guard !isHiding else { return }
     guard shouldStayOpenAfterResigningKey(now: Date()) else {
       hide()
       return
@@ -151,14 +245,26 @@ class Controller {
     return now < deadline
   }
 
-  func hide(afterClose: (() -> Void)? = nil) {
+  /// `immediately` skips the closing animation. Actions use it so nothing delays them.
+  func hide(immediately: Bool = false, afterClose: (() -> Void)? = nil) {
     stickyGraceDeadline = nil
+    heldModifiers = []
+    isHiding = true
+    autoHideTimer?.invalidate()
+    autoHideTimer = nil
     Events.send(.willDeactivate)
 
-    window.hide {
+    let finish = {
+      self.isHiding = false
       self.clear()
+      MainActor.assumeIsolated { ActiveApplication.shared.restore() }
       afterClose?()
       Events.send(.didDeactivate)
+    }
+    if immediately {
+      window.hideImmediately(after: finish)
+    } else {
+      window.hide(after: finish)
     }
 
     cheatsheetWindow?.orderOut(nil)
@@ -171,8 +277,13 @@ class Controller {
       scheduleCheatsheet()
     }
 
-    if event.modifierFlags.contains(.command) {
-      switch event.charactersIgnoringModifiers {
+    heldModifiers.formIntersection(event.modifierFlags)
+    let modifiers = event.modifierFlags.subtracting(heldModifiers)
+    restartAutoHide()
+
+    if modifiers.contains(.command) {
+      // Layouts without Latin letters fall back to the US position of the key.
+      switch charForEvent(event) {
       case ",":
         NSApp.sendAction(
           #selector(AppDelegate.settingsMenuItemActionHandler(_:)), to: nil,
@@ -198,10 +309,10 @@ class Controller {
       }
     case KeyHelpers.escape.rawValue:
       stickyGraceDeadline = nil
-      window.resignKey()
+      hide()
     default:
-      guard let char = charForEvent(event) else { return }
-      handleKey(char, withModifiers: event.modifierFlags)
+      guard let char = charForEvent(event, ignoring: heldModifiers) else { return }
+      handleKey(char, withModifiers: modifiers)
     }
   }
 
@@ -212,6 +323,7 @@ class Controller {
       showCheatsheet()
       return
     }
+    restartAutoHide()
 
     let list =
       (userState.currentGroup != nil)
@@ -246,7 +358,7 @@ class Controller {
           stickyGraceDeadline = Date().addingTimeInterval(Controller.stickyGracePeriod)
           runAction(action)
         } else {
-          hide {
+          hide(immediately: true) {
             self.runAction(action)
           }
         }
@@ -255,7 +367,7 @@ class Controller {
     case .group(let group):
       if execute, let mods = modifiers, shouldRunGroupSequenceWithModifiers(mods) {
         let path = userState.keyPath + [group.key ?? ""]
-        hide {
+        hide(immediately: true) {
           self.runGroup(group, path: path)
         }
       } else {
@@ -299,13 +411,15 @@ class Controller {
     }
   }
 
-  internal func charForEvent(_ event: NSEvent) -> String? {
+  internal func charForEvent(
+    _ event: NSEvent, ignoring held: NSEvent.ModifierFlags = []
+  ) -> String? {
     let forceEnglish = Defaults[.forceEnglishKeyboardLayout]
 
     // 1. If the user forces English, or if the key is non-printable,
     //    fall back to the hard-coded map.
     if forceEnglish {
-      return englishGlyph(for: event)
+      return englishGlyph(for: event, ignoring: held)
     }
 
     // 2. For special keys like Enter, always use the mapped glyph
@@ -323,7 +437,10 @@ class Controller {
     }
 
     // 3. Use the system-translated character for regular keys.
-    if let printable = event.charactersIgnoringModifiers,
+    let characters =
+      held.contains(.shift)
+      ? event.characters(byApplyingModifiers: []) : event.charactersIgnoringModifiers
+    if let printable = characters,
       !printable.isEmpty,
       printable.unicodeScalars.first?.isASCII ?? false
     {
@@ -331,15 +448,17 @@ class Controller {
     }
 
     // 4. For arrows, ␣, ⌫ … use map as last resort.
-    return englishGlyph(for: event)
+    return englishGlyph(for: event, ignoring: held)
   }
 
-  private func englishGlyph(for event: NSEvent) -> String? {
+  private func englishGlyph(
+    for event: NSEvent, ignoring held: NSEvent.ModifierFlags
+  ) -> String? {
     guard let entry = KeyMaps.entry(for: event.keyCode) else {
       return event.charactersIgnoringModifiers
     }
     if entry.glyph.first?.isLetter == true && !entry.isReserved {
-      return event.modifierFlags.contains(.shift)
+      return event.modifierFlags.subtracting(held).contains(.shift)
         ? entry.glyph.uppercased()
         : entry.glyph
     }
@@ -360,6 +479,8 @@ class Controller {
       return
     }
     positionCheatsheetWindow()
+    // Settle the size first; the sheet measures its content while laying out.
+    cheatsheetWindow?.contentView?.layoutSubtreeIfNeeded()
     cheatsheetWindow?.orderFront(nil)
   }
 
@@ -410,15 +531,17 @@ class Controller {
     switch action.type {
     case .application:
       if Defaults[.hideFrontmostApplication],
-        let frontmost = NSWorkspace.shared.frontmostApplication,
+        let frontmost = MainActor.assumeIsolated({ ActiveApplication.shared.current }),
         Controller.isSameApplication(frontmost.bundleURL, action.value)
       {
         frontmost.hide()
         break
       }
+      let configuration = NSWorkspace.OpenConfiguration()
+      configuration.activates = action.activate ?? true
       NSWorkspace.shared.openApplication(
-        at: URL(fileURLWithPath: action.value),
-        configuration: NSWorkspace.OpenConfiguration())
+        at: URL(fileURLWithPath: (action.value as NSString).expandingTildeInPath),
+        configuration: configuration)
     case .url:
       openURL(action)
     case .command:
@@ -428,11 +551,12 @@ class Controller {
       NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: path)
     case .text:
       guard ensureAccessibilityPermission() else { break }
-      KeySimulator.type(action.value)
+      whenSourceApplicationIsActive { KeySimulator.type(action.value) }
     case .shortcut:
       guard ensureAccessibilityPermission() else { break }
       do {
-        KeySimulator.press(try KeySimulator.parse(action.value))
+        let sequence = try KeySimulator.parseSequence(action.value)
+        whenSourceApplicationIsActive { KeySimulator.press(sequence) }
       } catch let error as KeySimulator.ParseError {
         showAlert(title: "Invalid shortcut", message: "\(error.message): \(action.value)")
       } catch {
@@ -479,14 +603,25 @@ class Controller {
       return
     }
 
-    if scheme == "http" || scheme == "https" {
-      NSWorkspace.shared.open(
-        url,
-        configuration: NSWorkspace.OpenConfiguration())
-    } else {
-      NSWorkspace.shared.open(
-        url,
-        configuration: DontActivateConfiguration.shared.configuration)
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = Controller.shouldActivate(action, scheme: scheme)
+    NSWorkspace.shared.open(url, configuration: configuration)
+  }
+
+  /// Web links come to the front. Other schemes usually drive a background tool such as a
+  /// window manager, so they stay behind unless the action says otherwise.
+  static func shouldActivate(_ action: Action, scheme: String) -> Bool {
+    action.activate ?? ["http", "https"].contains(scheme.lowercased())
+  }
+
+  /// Waits briefly until Keywink has handed focus back, so typed text reaches the right app.
+  private func whenSourceApplicationIsActive(attempts: Int = 25, _ work: @escaping () -> Void) {
+    guard NSWorkspace.shared.frontmostApplication == .current, attempts > 0 else {
+      work()
+      return
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(20)) {
+      self.whenSourceApplicationIsActive(attempts: attempts - 1, work)
     }
   }
 
@@ -497,16 +632,6 @@ class Controller {
     alert.alertStyle = .warning
     alert.addButton(withTitle: "OK")
     alert.runModal()
-  }
-}
-
-class DontActivateConfiguration {
-  let configuration = NSWorkspace.OpenConfiguration()
-
-  static var shared = DontActivateConfiguration()
-
-  init() {
-    configuration.activates = false
   }
 }
 

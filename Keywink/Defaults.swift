@@ -48,6 +48,8 @@ extension Defaults.Keys {
     "modifierKeyConfiguration", default: .controlGroupOptionSticky, suite: defaultsSuite)
   static let theme = Key<Theme>(
     "theme", default: .topEdge, suite: defaultsSuite)
+  /// Folder name of the skin in use while the theme is `skin`.
+  static let skin = Key<String>("skin", default: "", suite: defaultsSuite)
   static let trackUsage = Key<Bool>("trackUsage", default: true, suite: defaultsSuite)
   static let rankByFrequency = Key<Bool>("rankByFrequency", default: false, suite: defaultsSuite)
 
@@ -68,6 +70,14 @@ extension Defaults.Keys {
     "reactivateBehavior", default: .hide, suite: defaultsSuite)
   static let screen = Key<Screen>(
     "screen", default: .primary, suite: defaultsSuite)
+
+  /// Milliseconds before Key Guide appears. Keys work from the start, so a familiar sequence
+  /// runs without the guide ever showing. 0 shows it at once.
+  static let guideDelayMS = Key<Int>("guideDelayMS", default: 0, suite: defaultsSuite)
+  /// Seconds without a key press before Keywink closes by itself. 0 keeps it open.
+  static let autoHideSeconds = Key<Int>("autoHideSeconds", default: 0, suite: defaultsSuite)
+  static let modifierTrigger = Key<ModifierTriggerKey>(
+    "modifierTrigger", default: .off, suite: defaultsSuite)
 
   static let hideFrontmostApplication = Key<Bool>(
     "hideFrontmostApplication", default: false, suite: defaultsSuite)

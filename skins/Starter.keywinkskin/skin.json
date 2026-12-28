@@ -1,0 +1,8 @@
+{
+  "name": "Starter",
+  "description": "A simple list to make your own.",
+  "width": 456,
+  "height": 458,
+  "position": "center",
+  "closeDuration": 100
+}

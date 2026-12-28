@@ -1,0 +1,8 @@
+{
+  "name": "Keycaps",
+  "description": "Find each shortcut on a US keyboard.",
+  "width": 1180,
+  "height": 504,
+  "position": "center",
+  "closeDuration": 100
+}

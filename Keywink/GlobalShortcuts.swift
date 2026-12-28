@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import KeyboardShortcuts
 
 /// Keywink's single entry point for persisted global shortcuts.
@@ -43,6 +43,60 @@ enum GlobalShortcuts {
       return key
     }
     return stored.intersection(groupKeys)
+  }
+
+  /// A global shortcut written in the configuration, for an item at any depth.
+  struct Configured: Equatable {
+    /// Position of the item: indices into the nested `actions` arrays.
+    let path: [Int]
+    let shortcut: KeyboardShortcuts.Shortcut
+  }
+
+  /// Every `globalShortcut` in the configuration with the position of its item.
+  nonisolated static func configuredTexts(in root: Group) -> [(path: [Int], text: String)] {
+    var result: [(path: [Int], text: String)] = []
+    func walk(_ group: Group, _ path: [Int]) {
+      for (index, entry) in group.actions.enumerated() {
+        let itemPath = path + [index]
+        if let text = entry.item.globalShortcut, !text.isEmpty { result.append((itemPath, text)) }
+        if case .group(let nested) = entry { walk(nested, itemPath) }
+      }
+    }
+    walk(root, [])
+    return result
+  }
+
+  /// Usable shortcuts from the configuration. Invalid ones are skipped here and reported by
+  /// `ConfigValidator`; of two identical ones the first wins.
+  nonisolated static func configured(in root: Group) -> [Configured] {
+    var seen: Set<KeySimulator.Shortcut> = []
+    return configuredTexts(in: root).compactMap { path, text in
+      guard let parsed = try? parse(text), seen.insert(parsed).inserted else { return nil }
+      return Configured(path: path, shortcut: keyboardShortcut(parsed))
+    }
+  }
+
+  /// Parses a global shortcut. A plain letter would stop working in every app, so only
+  /// function keys may go without a modifier.
+  nonisolated static func parse(_ text: String) throws -> KeySimulator.Shortcut {
+    let shortcut = try KeySimulator.parse(text)
+    let modifiers: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate]
+    guard !shortcut.flags.isDisjoint(with: modifiers) || shortcut.isFunctionKey else {
+      throw KeySimulator.ParseError.missingModifier
+    }
+    return shortcut
+  }
+
+  nonisolated static func keyboardShortcut(
+    _ shortcut: KeySimulator.Shortcut
+  ) -> KeyboardShortcuts.Shortcut {
+    var modifiers: NSEvent.ModifierFlags = []
+    if shortcut.flags.contains(.maskCommand) { modifiers.insert(.command) }
+    if shortcut.flags.contains(.maskShift) { modifiers.insert(.shift) }
+    if shortcut.flags.contains(.maskAlternate) { modifiers.insert(.option) }
+    if shortcut.flags.contains(.maskControl) { modifiers.insert(.control) }
+    return KeyboardShortcuts.Shortcut(
+      KeyboardShortcuts.Key(rawValue: Int(shortcut.keyCode)), modifiers: modifiers)
   }
 
   /// Backing store for the test host. Never used outside tests.

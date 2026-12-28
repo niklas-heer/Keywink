@@ -1,3 +1,4 @@
+import Defaults
 import SwiftUI
 import XCTest
 
@@ -18,9 +19,15 @@ final class SettingsPaneSnapshotTests: XCTestCase {
     let outputURL = URL(fileURLWithPath: directory, isDirectory: true)
     try FileManager.default.createDirectory(at: outputURL, withIntermediateDirectories: true)
 
+    Defaults[.skin] = "Phosphor"
+    Defaults[.theme] = .skin
+    Defaults[.modifierTrigger] = .rightCommand
+    defer { Defaults.reset(.skin, .theme, .modifierTrigger) }
+
     let config = UserConfig(alertHandler: TestAlertManager())
     let panes: [(name: String, view: AnyView)] = [
       ("general", AnyView(GeneralPane().environmentObject(config))),
+      ("opening", AnyView(OpeningPane())),
       ("advanced", AnyView(AdvancedPane().environmentObject(config))),
       ("statistics", AnyView(StatisticsPane())),
     ]
@@ -38,6 +45,8 @@ final class SettingsPaneSnapshotTests: XCTestCase {
       let fileURL = outputURL.appendingPathComponent("pane-\(pane.name).png")
       try png.write(to: fileURL)
       XCTAssertGreaterThan(image.size.height, 100, "\(pane.name) pane rendered too small")
+      XCTAssertLessThan(
+        image.size.height, 860, "\(pane.name) pane does not fit a 13-inch MacBook screen")
     }
   }
 }

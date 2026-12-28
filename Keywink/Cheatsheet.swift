@@ -25,6 +25,7 @@ enum Cheatsheet {
     let indent: Int
     @Default(.showDetailsInCheatsheet) var showDetails
     @Default(.showAppIconsInCheatsheet) var showIcons
+    @Default(.showFaviconsInCheatsheet) var showFavicons
 
     var body: some SwiftUI.View {
       HStack {
@@ -35,7 +36,8 @@ enum Cheatsheet {
           KeyBadge(key: action.key ?? "●")
 
           if showIcons {
-            actionIcon(item: ActionOrGroup.action(action), iconSize: iconSize)
+            actionIcon(
+              item: ActionOrGroup.action(action), iconSize: iconSize, loadFavicons: showFavicons)
           }
 
           Text(action.displayName)
@@ -102,6 +104,7 @@ enum Cheatsheet {
 
   struct CheatsheetView: SwiftUI.View {
     @EnvironmentObject var userState: UserState
+    @Default(.showDetailsInCheatsheet) private var showDetails
     @State private var contentHeight: CGFloat = 0
 
     var maxHeight: CGFloat {
@@ -111,20 +114,19 @@ enum Cheatsheet {
       return 640
     }
 
-    // Constrain to edge of screen
+    // Constrain to edge of screen. Without the details column the rows need far less room.
     static var preferredWidth: CGFloat {
+      let desiredWidth: CGFloat = Defaults[.showDetailsInCheatsheet] ? 580 : 380
       if let screen = NSScreen.main {
         let screenHalf = screen.visibleFrame.width / 2
-        let desiredWidth: CGFloat = 580
         let margin: CGFloat = 20
         return desiredWidth > screenHalf ? screenHalf - margin : desiredWidth
       }
-      return 580
+      return desiredWidth
     }
 
     var actions: [ActionOrGroup] {
-      (userState.currentGroup != nil)
-        ? userState.currentGroup!.actions : userState.userConfig.root.actions
+      TopEdge.reachable(userState.currentGroup?.actions ?? userState.userConfig.root.actions)
     }
 
     var body: some SwiftUI.View {

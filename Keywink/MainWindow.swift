@@ -55,6 +55,17 @@ class MainWindow: PanelWindow, NSWindowDelegate {
     controller.keyDown(with: event)
   }
 
+  override func flagsChanged(with event: NSEvent) {
+    controller.modifiersChanged(event.modifierFlags)
+  }
+
+  /// Closes without animation, so the action that follows starts at once and window managers
+  /// never see Keywink's own window as the focused one.
+  func hideImmediately(after: (() -> Void)?) {
+    orderOut(nil)
+    after?()
+  }
+
   func show(on screen: NSScreen, after: (() -> Void)?) {
     makeKeyAndOrderFront(nil)
     after?()

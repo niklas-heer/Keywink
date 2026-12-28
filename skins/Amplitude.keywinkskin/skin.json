@@ -1,0 +1,8 @@
+{
+  "name": "Amplitude",
+  "description": "A brushed aluminum player with a playlist of keys.",
+  "width": 508,
+  "height": 504,
+  "position": "center",
+  "closeDuration": 100
+}

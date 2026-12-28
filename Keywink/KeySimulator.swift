@@ -6,15 +6,28 @@ import Cocoa
 /// synthetic keyboard events. macOS only delivers those when Keywink has Accessibility
 /// permission, so callers check `isTrusted(prompt:)` first.
 enum KeySimulator {
-  struct Shortcut: Equatable {
+  struct Shortcut: Hashable {
     let keyCode: CGKeyCode
     let flags: CGEventFlags
+
+    var isFunctionKey: Bool {
+      [
+        kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10, kVK_F11,
+        kVK_F12,
+      ].contains(Int(keyCode))
+    }
+
+    func hash(into hasher: inout Hasher) {
+      hasher.combine(keyCode)
+      hasher.combine(flags.rawValue)
+    }
   }
 
   enum ParseError: Error, Equatable {
     case empty
     case missingKey
     case multipleKeys
+    case missingModifier
     case unknownKey(String)
 
     var message: String {
@@ -22,6 +35,7 @@ enum KeySimulator {
       case .empty: return "Shortcut is empty"
       case .missingKey: return "Shortcut needs a key besides the modifiers"
       case .multipleKeys: return "Shortcut may contain only one key"
+      case .missingModifier: return "Needs ⌘, ⌃, or ⌥, or a function key"
       case .unknownKey(let key): return "Unknown key '\(key)'"
       }
     }
@@ -79,6 +93,30 @@ enum KeySimulator {
     }
     guard let code = resolvedCode else { throw ParseError.missingKey }
     return Shortcut(keyCode: code, flags: flags)
+  }
+
+  /// Parses one or more combinations pressed after each other: "cmd+k then cmd+s". The guide's
+  /// own separator "›" works too.
+  static func parseSequence(_ text: String) throws -> [Shortcut] {
+    var steps: [[String]] = [[]]
+    for word in text.split(whereSeparator: \.isWhitespace).map(String.init) {
+      if word.lowercased() == "then" || word == "›" {
+        steps.append([])
+      } else {
+        steps[steps.count - 1].append(word)
+      }
+    }
+    return try steps.map { try parse($0.joined(separator: " ")) }
+  }
+
+  /// Presses combinations one after another. The short pause gives apps time to enter the
+  /// state the next combination depends on.
+  static func press(_ sequence: [Shortcut]) {
+    for (index, shortcut) in sequence.enumerated() {
+      DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(index * 40)) {
+        press(shortcut)
+      }
+    }
   }
 
   /// Whether the process may post keyboard events. With `prompt` macOS shows its

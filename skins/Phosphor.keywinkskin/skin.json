@@ -1,0 +1,8 @@
+{
+  "name": "Phosphor",
+  "description": "Green phosphor, scanlines and a blinking prompt.",
+  "width": 570,
+  "height": 488,
+  "position": "center",
+  "closeDuration": 100
+}

@@ -13,9 +13,7 @@ struct AdvancedPane: View {
   @Default(.modifierKeyConfiguration) var modifierKeyConfiguration
   @Default(.autoOpenCheatsheet) var autoOpenCheatsheet
   @Default(.cheatsheetDelayMS) var cheatsheetDelayMS
-  @Default(.reactivateBehavior) var reactivateBehavior
   @Default(.showAppIconsInCheatsheet) var showAppIconsInCheatsheet
-  @Default(.screen) var screen
 
   var body: some View {
     Settings.Container(contentWidth: contentWidth) {
@@ -86,7 +84,7 @@ struct AdvancedPane: View {
 
       Settings.Section(title: "Cheatsheet", bottomDivider: true) {
         Text(
-          "Key Guide lists shortcuts on its own. These settings apply to the other themes."
+          "Key Guide and skins list shortcuts on their own. These settings apply to the other themes."
         )
         .font(.caption)
         .foregroundColor(.secondary)
@@ -125,33 +123,6 @@ struct AdvancedPane: View {
 
       }
 
-      Settings.Section(title: "Activation", bottomDivider: true) {
-        VStack(alignment: .leading) {
-          Text(
-            "Pressing the global shortcut key while Keywink is active should …"
-          )
-
-          Picker(
-            "Reactivation behavior", selection: $reactivateBehavior
-          ) {
-            Text("Hide Keywink").tag(ReactivateBehavior.hide)
-            Text("Reset group selection").tag(ReactivateBehavior.reset)
-            Text("Do nothing").tag(ReactivateBehavior.nothing)
-          }
-          .labelsHidden()
-          .frame(width: 220)
-        }
-      }
-
-      Settings.Section(title: "Show Keywink on", bottomDivider: true) {
-        Picker("", selection: $screen) {
-          Text("Screen containing mouse").tag(Screen.mouse)
-          Text("Primary screen").tag(Screen.primary)
-          Text("Screen with active window").tag(Screen.activeWindow)
-        }
-        .labelsHidden()
-        .frame(width: 220)
-      }
       Settings.Section(title: "Other") {
         Defaults.Toggle("Show Keywink in menubar", key: .showMenuBarIcon)
         VStack(alignment: .leading, spacing: 4) {

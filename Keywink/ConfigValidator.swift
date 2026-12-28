@@ -24,6 +24,7 @@ class ConfigValidator {
 
     // Validate the root group
     validateGroup(group, path: [], errors: &errors)
+    validateGlobalShortcuts(in: group, errors: &errors)
 
     return errors
   }
@@ -82,13 +83,39 @@ class ConfigValidator {
     }
   }
 
+  /// Global shortcuts are active in every app, so each needs a modifier or a function key and
+  /// may be used only once.
+  private static func validateGlobalShortcuts(in root: Group, errors: inout [ValidationError]) {
+    var seen: [KeySimulator.Shortcut: [Int]] = [:]
+    for (path, text) in GlobalShortcuts.configuredTexts(in: root) {
+      do {
+        let shortcut = try GlobalShortcuts.parse(text)
+        if let existing = seen[shortcut] {
+          for duplicate in [existing, path] {
+            errors.append(
+              ValidationError(
+                path: duplicate, message: "Multiple items use the global shortcut '\(text)'",
+                type: .invalidValue))
+          }
+        } else {
+          seen[shortcut] = path
+        }
+      } catch {
+        let reason = (error as? KeySimulator.ParseError)?.message ?? "Invalid shortcut"
+        errors.append(
+          ValidationError(
+            path: path, message: "Global shortcut '\(text)': \(reason)", type: .invalidValue))
+      }
+    }
+  }
+
   private static func validateValue(
     of action: Action, at path: [Int], errors: inout [ValidationError]
   ) {
     switch action.type {
     case .shortcut:
       do {
-        _ = try KeySimulator.parse(action.value)
+        _ = try KeySimulator.parseSequence(action.value)
       } catch let error as KeySimulator.ParseError {
         errors.append(ValidationError(path: path, message: error.message, type: .invalidValue))
       } catch {

@@ -1,0 +1,63 @@
+/* Change these four colors first. */
+:root {
+  --paper: #fffcf6;
+  --ink: #23223b;
+  --accent: #513499;
+  --badge: #eee8ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #222133;
+    --ink: #fffaf3;
+    --accent: #e2d4ff;
+    --badge: #41365b;
+  }
+}
+
+/* Leave space around the guide for the shadow. */
+body {
+  margin: 18px;
+  color: var(--ink);
+  font: 16px system-ui;
+}
+main {
+  background: var(--paper);
+  padding: 10px;
+  border-radius: 20px;
+  box-shadow: 0 4px 15px #16102633, 0 0 0 1px #7775;
+}
+header, li { display: flex; align-items: center; gap: 12px; padding: 0 12px }
+header {
+  height: 46px;
+  font-weight: 700;
+  border-bottom: 1px solid #8885;
+}
+button { background: none; color: inherit; border: 0; font-size: 24px; cursor: pointer }
+small, [data-kw="sequence"] { margin-left: auto; font: 14px ui-monospace, monospace; color: var(--accent) }
+span, small, kbd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+
+/* The list scrolls if more than eight keys are available. */
+ol { margin: 4px 0 0; padding: 0; max-height: 344px; overflow: auto }
+li { height: 43px; border-radius: 10px; cursor: pointer; font-weight: 500 }
+li:hover { background: var(--badge) }
+img { width: 22px; height: 22px }
+kbd {
+  min-width: 22px;
+  max-width: 30%;
+  padding: 5px;
+  background: var(--badge);
+  color: var(--accent);
+  border-radius: 7px;
+  font: bold 16px ui-monospace, monospace;
+  text-align: center;
+}
+[data-type="group"]::after { content: "›"; font-size: 22px; color: var(--accent) }
+
+/* Keep the warning visible even when motion is turned off. */
+[data-kw-state="error"] main { outline: 3px solid #ef6959 }
+[data-kw-state="error"] [data-kw="sequence"] { display: none }
+[data-kw-state="error"] header::after { content: "Unbound key"; margin-left: auto; white-space: nowrap }
+[data-kw-state="closing"] main { opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  [data-kw-state="closing"] main { transition: opacity 100ms }
+}

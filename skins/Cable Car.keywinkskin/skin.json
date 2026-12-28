@@ -1,0 +1,8 @@
+{
+  "name": "Cable Car",
+  "description": "Ride the cable car through the mountains by day or night.",
+  "width": 728,
+  "height": 448,
+  "position": "center",
+  "closeDuration": 100
+}

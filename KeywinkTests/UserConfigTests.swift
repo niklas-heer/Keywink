@@ -545,4 +545,73 @@ final class UserConfigTests: XCTestCase {
     XCTAssertEqual(
       try encoder.encode(first), try encoder.encode(second), file: file, line: line)
   }
+
+  // MARK: Changes from outside
+
+  func testPicksUpEditsFromOtherProgramsAndKeepsTheLastGoodVersion() throws {
+    try Data(#"{"actions":[{"key":"a","type":"command","value":"one"}]}"#.utf8)
+      .write(to: subject.url)
+    subject.ensureAndLoad()
+
+    try Data(#"{"actions":["#.utf8).write(to: subject.url)
+    subject.reloadIfChangedOnDisk()
+    XCTAssertNotNil(subject.fileError)
+    XCTAssertEqual(subject.root.actions.first?.item.key, "a")
+    XCTAssertEqual(testAlertManager.shownAlerts.count, 0, "half-finished edits must not interrupt")
+
+    try Data(#"{"actions":[{"key":"b","type":"command","value":"two"}]}"#.utf8)
+      .write(to: subject.url)
+    subject.reloadIfChangedOnDisk()
+    XCTAssertNil(subject.fileError)
+    XCTAssertEqual(subject.root.actions.first?.item.key, "b")
+  }
+
+  func testMergeKeepsExistingActionsAndCombinesGroups() throws {
+    let mine = Group(
+      key: nil,
+      actions: [
+        .action(Action(key: "a", type: .command, value: "mine")),
+        .group(Group(key: "g", actions: [.action(Action(key: "x", type: .command, value: "x"))])),
+      ])
+    let theirs = Group(
+      key: nil,
+      actions: [
+        .action(Action(key: "a", type: .command, value: "theirs")),
+        .action(Action(key: "b", type: .command, value: "new")),
+        .group(
+          Group(
+            key: "g",
+            actions: [
+              .action(Action(key: "x", type: .command, value: "x")),
+              .action(Action(key: "y", type: .command, value: "y")),
+            ])),
+      ])
+    let (merged, skipped) = mine.merging(theirs)
+    XCTAssertEqual(skipped, 1)
+    XCTAssertEqual(merged.actions.map { $0.item.key }, ["a", "g", "b"])
+    guard case .action(let kept) = merged.actions[0], case .group(let group) = merged.actions[1]
+    else { return XCTFail("wrong order") }
+    XCTAssertEqual(kept.value, "mine")
+    XCTAssertEqual(group.actions.map { $0.item.key }, ["x", "y"])
+  }
+
+  func testNewPropertiesSurviveEveryFormat() throws {
+    let root = Group(
+      key: nil,
+      actions: [
+        .group(
+          Group(
+            key: "g", globalShortcut: "hyper+g", app: "com.apple.mail",
+            actions: [
+              .action(
+                Action(
+                  key: "u", type: .url, value: "raycast://x", activate: true,
+                  globalShortcut: "cmd+f5"))
+            ]))
+      ])
+    for format in ConfigFormat.allCases {
+      let text = String(decoding: try UserConfig.encode(root, as: format), as: UTF8.self)
+      XCTAssertEqual(try UserConfig.decode(text, as: format), root, format.displayName)
+    }
+  }
 }

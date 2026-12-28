@@ -24,7 +24,7 @@ xcodebuild test \
 '''
 
 [tasks.snapshots]
-description = "Render every Settings pane to build/snapshots/pane-*.png for review"
+description = "Photograph every Settings pane, theme, and skin to build/snapshots for review"
 run = '''
 TEST_RUNNER_KEYWINK_SNAPSHOT_DIR="$PWD/build/snapshots" xcodebuild test \
   -project "Keywink.xcodeproj" \
@@ -33,6 +33,8 @@ TEST_RUNNER_KEYWINK_SNAPSHOT_DIR="$PWD/build/snapshots" xcodebuild test \
   -testPlan "TestPlan" \
   -derivedDataPath build \
   -only-testing:KeywinkTests/SettingsPaneSnapshotTests \
+  -only-testing:KeywinkTests/ThemeSnapshotTests \
+  -only-testing:KeywinkTests/SkinTests/testRendersEveryBuiltInSkin \
   CODE_SIGNING_ALLOWED=NO \
   && ls build/snapshots
 '''

@@ -96,4 +96,12 @@ final class KeySimulatorTests: XCTestCase {
     XCTAssertEqual(shortcut.type, .shortcut)
     XCTAssertEqual(shortcut.bestGuessDisplayName, "cmd+shift+4")
   }
+
+  func testParsesSequences() throws {
+    let save = try [KeySimulator.parse("cmd+k"), KeySimulator.parse("cmd+s")]
+    XCTAssertEqual(try KeySimulator.parseSequence("cmd+k then cmd+s"), save)
+    XCTAssertEqual(try KeySimulator.parseSequence("cmd+k › cmd+s"), save)
+    XCTAssertEqual(try KeySimulator.parseSequence("cmd+k"), [save[0]])
+    XCTAssertThrowsError(try KeySimulator.parseSequence("cmd+k then"))
+  }
 }

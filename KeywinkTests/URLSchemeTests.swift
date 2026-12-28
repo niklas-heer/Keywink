@@ -137,4 +137,9 @@ final class URLSchemeTests: XCTestCase {
     let action = URLSchemeHandler.parse(url)
     XCTAssertEqual(action, .show)
   }
+
+  func testParsesCurrentAppURL() {
+    guard case .openCurrentAppGroup = URLSchemeHandler.parse(URL(string: "keywink://current-app")!)
+    else { return XCTFail("not recognized") }
+  }
 }

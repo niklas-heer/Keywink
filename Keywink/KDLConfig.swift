@@ -26,7 +26,8 @@ enum KDLConfig {
 
   static let header = """
     // Keywink configuration in KDL. One node per item: the node name is the action type,
-    // the first value the key, the second the target. label= and icon= are optional.
+    // the first value the key, the second the target. label= and icon= are optional, and so
+    // are globalShortcut=, activate= (actions), and app= (groups).
 
     """
 
@@ -44,11 +45,18 @@ enum KDLConfig {
     case .group(let group):
       node = KDL.Node(name: Type.group.rawValue, arguments: [keyValue(group.key)])
       node.children = group.actions.map(self.node)
-      appendProperties(label: group.label, icon: group.iconPath, to: &node)
+      appendProperties(
+        ("label", group.label), ("icon", group.iconPath),
+        ("globalShortcut", group.globalShortcut), ("app", group.app), to: &node)
     case .action(let action):
       node = KDL.Node(
         name: action.type.rawValue, arguments: [keyValue(action.key), .string(action.value)])
-      appendProperties(label: action.label, icon: action.iconPath, to: &node)
+      appendProperties(
+        ("label", action.label), ("icon", action.iconPath),
+        ("globalShortcut", action.globalShortcut), to: &node)
+      if let activate = action.activate {
+        node.properties.append(KDL.Property(key: "activate", value: .bool(activate)))
+      }
     }
     return node
   }
@@ -58,12 +66,12 @@ enum KDLConfig {
     return .string(KeyMaps.text(for: key) ?? key)
   }
 
-  private static func appendProperties(label: String?, icon: String?, to node: inout KDL.Node) {
-    if let label, !label.isEmpty {
-      node.properties.append(KDL.Property(key: "label", value: .string(label)))
-    }
-    if let icon, !icon.isEmpty {
-      node.properties.append(KDL.Property(key: "icon", value: .string(icon)))
+  private static func appendProperties(
+    _ properties: (key: String, value: String?)..., to node: inout KDL.Node
+  ) {
+    for (key, value) in properties {
+      guard let value, !value.isEmpty else { continue }
+      node.properties.append(KDL.Property(key: key, value: .string(value)))
     }
   }
 
@@ -74,14 +82,21 @@ enum KDLConfig {
     let key = node.arguments.first?.stringValue
     let label = node.property("label")?.stringValue
     let icon = node.property("icon")?.stringValue
+    let globalShortcut = node.property("globalShortcut")?.stringValue
 
     if type == .group {
       return .group(
-        Group(key: key, label: label, iconPath: icon, actions: try node.children.map(item)))
+        Group(
+          key: key, label: label, iconPath: icon, globalShortcut: globalShortcut,
+          app: node.property("app")?.stringValue, actions: try node.children.map(item)))
     }
     guard node.arguments.count >= 2, let value = node.arguments[1].stringValue else {
       throw DecodeError.missingValue(type: node.name, key: key)
     }
-    return .action(Action(key: key, type: type, label: label, value: value, iconPath: icon))
+    return .action(
+      Action(
+        key: key, type: type, label: label, value: value, iconPath: icon,
+        activate: node.property("activate").map { $0 == .bool(true) },
+        globalShortcut: globalShortcut))
   }
 }

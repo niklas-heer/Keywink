@@ -27,6 +27,40 @@ enum TopEdge {
     }
   }
 
+  /// Items that have a key. Half-finished entries from the editor cannot be pressed, so they
+  /// stay out of the guide.
+  static func reachable(_ items: [ActionOrGroup]) -> [ActionOrGroup] {
+    items.filter { $0.item.key?.isEmpty == false }
+  }
+
+  /// The global shortcut that runs an item directly, recorded in Settings or configured.
+  @MainActor
+  static func globalShortcut(
+    for item: ActionOrGroup, atRoot: Bool
+  ) -> KeyboardShortcuts.Shortcut? {
+    if atRoot, case .group(let group) = item, let key = group.key,
+      Defaults[.groupShortcuts].contains(key),
+      let recorded = GlobalShortcuts.shortcut(for: GlobalShortcuts.groupName(for: key))
+    {
+      return recorded
+    }
+    return item.item.globalShortcut
+      .flatMap { try? GlobalShortcuts.parse($0) }
+      .map(GlobalShortcuts.keyboardShortcut)
+  }
+
+  /// What to press to get to a group, starting with the global shortcut.
+  @MainActor
+  static func sequence(for path: [String]) -> [String] {
+    if let first = path.first, Defaults[.groupShortcuts].contains(first),
+      let shortcut = GlobalShortcuts.shortcut(for: GlobalShortcuts.groupName(for: first))
+    {
+      return [shortcutLabel(shortcut)] + path.dropFirst().map { KeyMaps.glyph(for: $0) ?? $0 }
+    }
+    let root = GlobalShortcuts.shortcut(for: .activate).map(shortcutLabel)
+    return [root].compactMap { $0 } + path.map { KeyMaps.glyph(for: $0) ?? $0 }
+  }
+
   class Window: MainWindow {
     override var hasCheatsheet: Bool { false }
     private var selectedScreen: NSScreen?
@@ -34,6 +68,8 @@ enum TopEdge {
     private var screenObservation: AnyCancellable?
     private var presentation: UInt = 0
     private var dismissing = false
+    /// Pending appearance while the guide waits for `guideDelayMS`.
+    private var reveal: DispatchWorkItem?
 
     required init(controller: Controller) {
       super.init(controller: controller, contentRect: .zero)
@@ -56,7 +92,13 @@ enum TopEdge {
       .receive(on: RunLoop.main)
       .sink { [weak self] in
         guard let self, self.isVisible, !self.dismissing else { return }
-        self.position(animated: true)
+        if self.reveal != nil {
+          // Still invisible: another key arrived in time, so wait again.
+          self.position(animated: false)
+          self.scheduleReveal()
+        } else {
+          self.position(animated: true)
+        }
       }
 
       screenObservation = NotificationCenter.default.publisher(
@@ -85,11 +127,23 @@ enum TopEdge {
       }
       presentation &+= 1
       dismissing = false
-      let current = presentation
       selectedScreen = screen
       position(animated: false)
       alphaValue = 0
       makeKeyAndOrderFront(nil)
+      if Defaults[.guideDelayMS] > 0 && !controller.userState.isShowingRefreshState {
+        scheduleReveal()
+        after?()
+      } else {
+        appear(after: after)
+      }
+    }
+
+    private func appear(after: (() -> Void)? = nil) {
+      reveal?.cancel()
+      reveal = nil
+      ignoresMouseEvents = false
+      let current = presentation
       NSAnimationContext.runAnimationGroup { context in
         context.duration = reducedMotion ? 0 : 0.18
         context.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -100,8 +154,32 @@ enum TopEdge {
       }
     }
 
+    private func scheduleReveal() {
+      reveal?.cancel()
+      ignoresMouseEvents = true
+      let item = DispatchWorkItem { [weak self] in
+        guard let self, self.isVisible, !self.dismissing else { return }
+        self.appear()
+      }
+      reveal = item
+      DispatchQueue.main.asyncAfter(
+        deadline: .now() + .milliseconds(Defaults[.guideDelayMS]), execute: item)
+    }
+
+    override func hideImmediately(after: (() -> Void)? = nil) {
+      reveal?.cancel()
+      reveal = nil
+      presentation &+= 1
+      dismissing = true
+      orderOut(nil)
+      dismissing = false
+      after?()
+    }
+
     override func hide(after: (() -> Void)? = nil) {
       guard !dismissing else { return }
+      reveal?.cancel()
+      reveal = nil
       dismissing = true
       presentation &+= 1
       let current = presentation
@@ -122,6 +200,8 @@ enum TopEdge {
 
     override func notFound() {
       NSSound.beep()
+      // A wrong key means the user needs the guide now.
+      if reveal != nil { appear() }
     }
 
     private var reducedMotion: Bool {
@@ -130,7 +210,8 @@ enum TopEdge {
 
     private func position(animated: Bool) {
       guard let screen = selectedScreen else { return }
-      let items = controller.userState.currentGroup?.actions ?? controller.userConfig.root.actions
+      let items = TopEdge.reachable(
+        controller.userState.currentGroup?.actions ?? controller.userConfig.root.actions)
       let layout = Layout.make(
         screenFrame: screen.frame, visibleFrame: screen.visibleFrame,
         itemCount: controller.userState.isShowingRefreshState ? 0 : items.count)
@@ -157,7 +238,8 @@ enum TopEdge {
     let goBack: () -> Void
 
     private var items: [ActionOrGroup] {
-      let configured = userState.currentGroup?.actions ?? userConfig.root.actions
+      let configured = TopEdge.reachable(
+        userState.currentGroup?.actions ?? userConfig.root.actions)
       return rankByFrequency
         ? usage.ranked(configured, parentPath: userState.keyPath, appID: userState.sourceAppID)
         : configured
@@ -181,7 +263,11 @@ enum TopEdge {
           } else {
             LazyVStack(spacing: 2) {
               ForEach(items, id: \.uiid) { item in
-                Shortcut(item: item, globalShortcut: globalShortcut(for: item)) {
+                Shortcut(
+                  item: item,
+                  globalShortcut: TopEdge.globalShortcut(
+                    for: item, atRoot: userState.navigationPath.isEmpty)
+                ) {
                   if let key = item.item.key { choose(key) }
                 }
               }
@@ -206,25 +292,8 @@ enum TopEdge {
         reduceMotion ? nil : .easeOut(duration: 0.16), value: userState.navigationPath.map(\.uiid))
     }
 
-    private func globalShortcut(for item: ActionOrGroup) -> KeyboardShortcuts.Shortcut? {
-      guard userState.navigationPath.isEmpty, case .group(let group) = item,
-        let key = group.key, Defaults[.groupShortcuts].contains(key)
-      else { return nil }
-      return GlobalShortcuts.shortcut(for: GlobalShortcuts.groupName(for: key))
-    }
-
     private var sequenceHint: String {
-      let path = userState.keyPath
-      if let first = path.first, Defaults[.groupShortcuts].contains(first),
-        let shortcut = GlobalShortcuts.shortcut(for: GlobalShortcuts.groupName(for: first))
-      {
-        return
-          ([TopEdge.shortcutLabel(shortcut)] + path.dropFirst().map { KeyMaps.glyph(for: $0) ?? $0 })
-          .joined(separator: " › ")
-      }
-      let root = GlobalShortcuts.shortcut(for: .activate).map(TopEdge.shortcutLabel)
-      return ([root].compactMap { $0 } + path.map { KeyMaps.glyph(for: $0) ?? $0 })
-        .joined(separator: " › ")
+      TopEdge.sequence(for: userState.keyPath).joined(separator: " › ")
     }
 
     private var contextPath: some View {

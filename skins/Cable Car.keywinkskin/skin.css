@@ -1,0 +1,90 @@
+:root {
+  --sky: radial-gradient(circle at 82% 14%, #ffd698, transparent 34%), linear-gradient(145deg, #ccb6ff, #ffd6c4 48%, #ffbf9d);
+  --far: #c788c4; --snow: #ffe2cc; --mid: #956abe; --near: #6856aa;
+  --ridge: #433d80; --forest: #242455; --wire: #332858; --glint: #fff3da;
+}
+.night { display: none }
+.cloud { fill: #fff6ed; opacity: .63 }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sky: radial-gradient(circle at 82% 14%, #23648f, transparent 37%), linear-gradient(#121334, #374183 39%, #6eb6c5);
+    --far: #5285ae; --snow: #9dcce7; --mid: #375889; --near: #273f70;
+    --ridge: #202c56; --forest: #101736; --wire: #131531; --glint: #9cb1dc;
+  }
+  .night { display: inline }
+  .day { display: none }
+  .cloud { opacity: .14 }
+}
+* { box-sizing: border-box }
+body { margin: 12px; font: 16px system-ui; color: white }
+main {
+  position: relative; height: 424px; background: var(--sky);
+  box-shadow: 0 4px 10px #0f0b3455, inset 0 0 0 1px #fff3;
+  overflow: hidden; border-radius: 24px;
+}
+svg { position: absolute; inset: 0; width: 100%; pointer-events: none }
+header, button, footer {
+  position: absolute; color: white; background: #292151;
+  border: 1px solid #ffffff3d; border-radius: 22px;
+}
+header {
+  top: 18px; left: 20px; display: flex; gap: 15px; align-items: center;
+  height: 41px; padding: 0 18px; max-width: 56%;
+}
+button { cursor: pointer; font: 24px/1 system-ui }
+header button { position: static; border: 0; padding: 0; font-size: 30px }
+header span { color: #c9fff1; font: bold 14px Menlo, monospace }
+span, kbd, b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+[data-kw="close"] { right: 20px; top: 19px; width: 38px; height: 38px }
+footer { bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 600; padding: 3px 13px }
+ol {
+  position: absolute; inset: 68px 0 40px; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, 25%); grid-auto-rows: 158px;
+  overflow: hidden auto; list-style: none; scroll-snap-type: y proximity;
+}
+/* Each row rises 12px per car. All hangers meet the same sloping line. */
+li { position: relative; scroll-snap-align: start; cursor: pointer; --drop: 36px }
+li:nth-child(4n+2) { --drop: 24px }
+li:nth-child(4n+3) { --drop: 12px }
+li:nth-child(4n) { --drop: 0px }
+li::before {
+  content: ""; position: absolute; left: 0; top: calc(14px + var(--drop)); width: 400%;
+  height: 4px; background: var(--wire); box-shadow: 0 -1px var(--glint);
+  transform: skewY(-3.9deg); transform-origin: left;
+}
+li:not(:nth-child(4n+1))::before { display: none }
+.hanger { position: relative; width: 5px; height: 20px; background: var(--wire); margin: calc(10px + var(--drop)) auto 0 }
+.hanger::before, .hanger::after { content: ""; position: absolute; background: var(--wire); border-radius: 5px }
+.hanger::before { inset: -4px -11px auto; height: 8px; transform: rotate(-4deg); border-top: 1px solid var(--glint) }
+.hanger::after { inset: auto -17px -2px; height: 7px }
+.car {
+  position: relative; margin: 0 auto; padding: 5px 9px 8px; width: 88%; height: 78px;
+  border-radius: 20px; border: 3px solid #302452; text-align: center;
+  color: #34235f; background: linear-gradient(160deg, white, #e1d6ff);
+  box-shadow: inset 0 0 0 3px #ffffffbb, 0 6px #ad94e8, 0 9px #302452, 0 11px 6px #21124540;
+}
+kbd { display: block; font: 750 31px/37px system-ui; text-transform: uppercase }
+.car span { display: block; font-size: 15px; font-weight: 620; letter-spacing: -.3px }
+[data-type="group"] .car {
+  background: linear-gradient(160deg, #effff9, #99f4da);
+  box-shadow: inset 0 0 0 3px #ffffffbb, 0 6px #70beb9, 0 9px #302452, 0 11px 6px #21124540;
+}
+[data-type="group"] .car::after { content: "›"; position: absolute; right: 10px; top: 8px; font: bold 24px/1 system-ui }
+[data-type="group"] kbd { padding: 0 14px }
+/* Uppercase bindings need Shift even though the key legends are capitalized. */
+:is([data-key="A"], [data-key="B"], [data-key="C"], [data-key="D"], [data-key="E"], [data-key="F"],
+    [data-key="G"], [data-key="H"], [data-key="I"], [data-key="J"], [data-key="K"], [data-key="L"],
+    [data-key="M"], [data-key="N"], [data-key="O"], [data-key="P"], [data-key="Q"], [data-key="R"],
+    [data-key="S"], [data-key="T"], [data-key="U"], [data-key="V"], [data-key="W"], [data-key="X"],
+    [data-key="Y"], [data-key="Z"]) kbd::before { content: "⇧"; font-size: 21px }
+ol:has(li:nth-child(9)) + footer::after { content: "  ↕" }
+li:hover .car { transform: translateY(3px); background: #fff6c1 }
+[data-kw-state="error"] header { background: #8d253e }
+[data-kw-state="error"] header span { display: none }
+[data-kw-state="error"] header::after { content: "Unbound key"; white-space: nowrap }
+[data-kw-state="closing"] main { opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes settle { from { transform: rotate(3deg) } 60% { transform: rotate(-1deg) } }
+  .car { transform-origin: center -16px; animation: settle 250ms ease-out }
+  [data-kw-state="closing"] main { transition: opacity 100ms, transform 100ms; transform: translateY(7px) }
+}

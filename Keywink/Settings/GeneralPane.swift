@@ -9,7 +9,6 @@ struct GeneralPane: View {
   private let contentWidth = 720.0
   @EnvironmentObject private var config: UserConfig
   @Default(.configDir) var configDir
-  @Default(.theme) var theme
 
   var body: some View {
     Settings.Container(contentWidth: contentWidth) {
@@ -19,13 +18,25 @@ struct GeneralPane: View {
         VStack(alignment: .leading, spacing: 8) {
           // AppKit-backed editor for maximum smoothness
           ConfigOutlineEditorView(root: $config.root)
-            .frame(height: 500)
+            .frame(height: 400)
             .overlay(
               RoundedRectangle(cornerRadius: 12)
                 .inset(by: 1)
                 .stroke(Color.primary, lineWidth: 1)
                 .opacity(0.1)
             )
+
+          if let fileError = config.fileError {
+            WarningBox {
+              Text(
+                "Keywink cannot read \(config.url.lastPathComponent), so it keeps the last version."
+              )
+              .font(.callout)
+              .fontWeight(.semibold)
+              Text("\(fileError) Fix the file in your editor and Keywink loads it by itself.")
+                .font(.caption)
+            }
+          }
 
           if !config.validationErrors.isEmpty {
             ValidationWarningView(errors: config.validationErrors)
@@ -102,15 +113,18 @@ struct GeneralPane: View {
                 get: { GlobalShortcuts.shortcut(for: .repeatLastAction) },
                 set: { GlobalShortcuts.set($0, for: .repeatLastAction) }))
           }
+          GridRow {
+            Text("Open the current app's group")
+            KeyboardShortcuts.Recorder(
+              shortcut: Binding(
+                get: { GlobalShortcuts.shortcut(for: .openCurrentAppGroup) },
+                set: { GlobalShortcuts.set($0, for: .openCurrentAppGroup) }))
+          }
         }
       }
 
-      Settings.Section(title: "Theme") {
-        Picker("Theme", selection: $theme) {
-          ForEach(Theme.all, id: \.self) { value in
-            Text(Theme.name(value)).tag(value)
-          }
-        }.frame(maxWidth: 170).labelsHidden()
+      Settings.Section(title: "Theme", verticalAlignment: .top) {
+        ThemePicker()
       }
 
       Settings.Section(title: "App", bottomDivider: true) {
@@ -150,12 +164,15 @@ struct GeneralPane: View {
     guard panel.runModal() == .OK, let source = panel.url else { return }
 
     let confirmation = NSAlert()
-    confirmation.messageText = "Replace Keywink's configuration?"
+    confirmation.messageText = "Replace your shortcuts or add to them?"
     confirmation.informativeText =
-      "The selected configuration will be validated and written to Keywink in the current format (\(config.format.displayName)). Your current configuration will be backed up beside it. The original file will remain unchanged. Shortcuts and app preferences are not imported."
-    confirmation.addButton(withTitle: "Import")
+      "Replace writes the selected configuration in the current format (\(config.format.displayName)) and keeps a backup of yours beside it. Merge adds its shortcuts to yours; where a key is taken, yours stays. The selected file does not change. Global shortcuts recorded in Settings and app preferences are not imported."
+    confirmation.addButton(withTitle: "Replace")
+    confirmation.addButton(withTitle: "Merge")
     confirmation.addButton(withTitle: "Cancel")
-    guard confirmation.runModal() == .alertFirstButtonReturn else { return }
+    let choice = confirmation.runModal()
+    if choice == .alertSecondButtonReturn { return merge(from: source) }
+    guard choice == .alertFirstButtonReturn else { return }
 
     do {
       let backupURL = try config.importConfig(from: source)
@@ -164,6 +181,23 @@ struct GeneralPane: View {
       result.informativeText =
         backupURL.map { "Previous configuration saved at \($0.path)." }
         ?? "Keywink is ready to use the imported configuration."
+      result.runModal()
+    } catch {
+      NSAlert(error: error).runModal()
+    }
+  }
+}
+
+extension GeneralPane {
+  private func merge(from source: URL) {
+    do {
+      let skipped = try config.mergeConfig(from: source)
+      let result = NSAlert()
+      result.messageText = "Shortcuts merged"
+      result.informativeText =
+        skipped == 0
+        ? "Every shortcut was added."
+        : "\(skipped) \(skipped == 1 ? "shortcut was" : "shortcuts were") left out because the key is already in use."
       result.runModal()
     } catch {
       NSAlert(error: error).runModal()
@@ -188,7 +222,7 @@ private struct ValidationWarningView: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    WarningBox {
       Text(warningTitle)
         .font(.callout)
         .fontWeight(.semibold)
@@ -211,15 +245,6 @@ private struct ValidationWarningView: View {
         .padding(.top, 4)
       }
     }
-    .padding(10)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(nsColor: .textBackgroundColor))
-    .overlay(
-      RoundedRectangle(cornerRadius: 8)
-        .stroke(Color.red.opacity(0.6), lineWidth: 1)
-    )
-    .cornerRadius(8)
-    .foregroundColor(.red)
   }
 
   private var warningTitle: String {
@@ -227,5 +252,22 @@ private struct ValidationWarningView: View {
     let issueText = count == 1 ? "1 issue" : "\(count) issues"
     let pronoun = count == 1 ? "it" : "they"
     return "Configuration has \(issueText). Some shortcuts may not work until \(pronoun) are fixed."
+  }
+}
+
+private struct WarningBox<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) { content }
+      .padding(10)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color(nsColor: .textBackgroundColor))
+      .overlay(
+        RoundedRectangle(cornerRadius: 8)
+          .stroke(Color.red.opacity(0.6), lineWidth: 1)
+      )
+      .cornerRadius(8)
+      .foregroundColor(.red)
   }
 }

@@ -9,6 +9,7 @@ enum URLSchemeAction: Equatable {
   case hide
   case reset
   case repeatLastAction
+  case openCurrentAppGroup
   case navigate(keys: [String], execute: Bool)
   case show  // Fallback for unknown hosts
   case invalid  // Invalid scheme
@@ -37,6 +38,8 @@ class URLSchemeHandler {
       return .reset
     case "repeat":
       return .repeatLastAction
+    case "current-app":
+      return .openCurrentAppGroup
     case "navigate":
       guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
         let queryItems = components.queryItems,

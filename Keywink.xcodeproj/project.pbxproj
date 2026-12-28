@@ -28,6 +28,8 @@
 		A0B1C2D3E4F5061728394A07 /* ControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A08 /* ControllerTests.swift */; };
 		A0B1C2D3E4F5061728394A05 /* SettingsPaneSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A06 /* SettingsPaneSnapshotTests.swift */; };
 		A0B1C2D3E4F5061728394A03 /* GlobalShortcutsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A04 /* GlobalShortcutsTests.swift */; };
+		7545D648D0BEFCC8700115D9 /* ModifierTriggerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CADC566DFEDBA6200000000 /* ModifierTriggerTests.swift */; };
+		11A082DC78F110DE4DF9AD1B /* ConfigFileWatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 438EAE463248DBD400000000 /* ConfigFileWatcherTests.swift */; };
 		425495402D75EFAD0020300E /* ForTheHorde.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4254953F2D75EFAD0020300E /* ForTheHorde.swift */; };
 		426E625B2D2E6A98009FD2F2 /* CommandRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 426E625A2D2E6A98009FD2F2 /* CommandRunner.swift */; };
 		4279AFED2C6A175500952A83 /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = 4279AFEC2C6A175500952A83 /* LaunchAtLogin */; };
@@ -39,6 +41,9 @@
 		A0B1C2D3E4F5061728394B03 /* TOMLKit in Frameworks */ = {isa = PBXBuildFile; productRef = A0B1C2D3E4F5061728394B02 /* TOMLKit */; };
 		427C181C2BD314B500955B98 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 427C181B2BD314B500955B98 /* Constants.swift */; };
 		A0B1C2D3E4F5061728394A01 /* GlobalShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A02 /* GlobalShortcuts.swift */; };
+		1C7DF46A4B37A47A8A643993 /* ModifierTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676557D4659CD5F400000000 /* ModifierTrigger.swift */; };
+		A7B8485A1AC82FF8640D7635 /* ActiveApplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CAD0C292E90351100000000 /* ActiveApplication.swift */; };
+		BBABC1DD4CDEC2EA83492350 /* ConfigFileWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2813EDA2AC06792900000000 /* ConfigFileWatcher.swift */; };
 		A0B1C2D3E4F5061728394A13 /* KDLConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A14 /* KDLConfig.swift */; };
 		A0B1C2D3E4F5061728394A11 /* KDL.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A12 /* KDL.swift */; };
 		A0B1C2D3E4F5061728394A0D /* KeySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0B1C2D3E4F5061728394A0E /* KeySimulator.swift */; };
@@ -72,6 +77,17 @@
 		6D9B9C012DBA000000000001 /* ConfigOutlineEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9B9C002DBA000000000001 /* ConfigOutlineEditorView.swift */; };
 		6D9B9C042DBA000000000002 /* KeyCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9B9C032DBA000000000002 /* KeyCapture.swift */; };
 		6D9B9C062DBA000000000003 /* ConfigEditorShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9B9C052DBA000000000003 /* ConfigEditorShared.swift */; };
+		EB2A3E9E4F9E26F61FB5A4CE /* Skin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63575F9EEB2A3E9E4F9E26F6 /* Skin.swift */; };
+		9E6FB8627F11C7B863324541 /* SkinLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48B8AE2F9E6FB8627F11C7B8 /* SkinLibrary.swift */; };
+		D2BC4298F0675D7A9DB6F1AF /* SkinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8E552B5D2BC4298F0675D7A /* SkinView.swift */; };
+		B16D0E4662CFB29261ADEB6F /* SkinWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62F0D728B16D0E4662CFB292 /* SkinWindow.swift */; };
+		6EE7D2F3C89212CA65FAA0F9 /* ThemePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B88EB8626EE7D2F3C89212CA /* ThemePicker.swift */; };
+		A147A10023F7B4EBB119FC4B /* engine.js in Resources */ = {isa = PBXBuildFile; fileRef = CA46B6E5A147A10023F7B4EB /* engine.js */; };
+		74E1AAF8B595DAF0547A7BCF /* default.html in Resources */ = {isa = PBXBuildFile; fileRef = 798E892374E1AAF8B595DAF0 /* default.html */; };
+		D00F9EADFB351CEB16AF47FB /* skins in Resources */ = {isa = PBXBuildFile; fileRef = 37423F3BD00F9EADFB351CEB /* skins */; };
+		448B296D14E33BA11BBEAEAF /* SkinTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 154B0B0E448B296D14E33BA1 /* SkinTests.swift */; };
+		F7C35F1676E51ABA44DD98AD /* ThemeSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A69959F7C35F1676E51ABA /* ThemeSnapshotTests.swift */; };
+		6F32C28DCB699033B2264226 /* OpeningPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28D165E6F32C28DCB699033 /* OpeningPane.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -106,6 +122,8 @@
 		A0B1C2D3E4F5061728394A08 /* ControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControllerTests.swift; sourceTree = "<group>"; };
 		A0B1C2D3E4F5061728394A06 /* SettingsPaneSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPaneSnapshotTests.swift; sourceTree = "<group>"; };
 		A0B1C2D3E4F5061728394A04 /* GlobalShortcutsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalShortcutsTests.swift; sourceTree = "<group>"; };
+		3CADC566DFEDBA6200000000 /* ModifierTriggerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifierTriggerTests.swift; sourceTree = "<group>"; };
+		438EAE463248DBD400000000 /* ConfigFileWatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFileWatcherTests.swift; sourceTree = "<group>"; };
 		4254953F2D75EFAD0020300E /* ForTheHorde.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForTheHorde.swift; sourceTree = "<group>"; };
 		426E625A2D2E6A98009FD2F2 /* CommandRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandRunner.swift; sourceTree = "<group>"; };
 		4279AFEA2C6A08B100952A83 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = "Keywink/Support/Info.plist"; sourceTree = SOURCE_ROOT; };
@@ -117,6 +135,9 @@
 		427C17FC2BD311B500955B98 /* UserConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserConfigTests.swift; sourceTree = "<group>"; };
 		427C181B2BD314B500955B98 /* Constants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Constants.swift; sourceTree = "<group>"; };
 		A0B1C2D3E4F5061728394A02 /* GlobalShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalShortcuts.swift; sourceTree = "<group>"; };
+		676557D4659CD5F400000000 /* ModifierTrigger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifierTrigger.swift; sourceTree = "<group>"; };
+		7CAD0C292E90351100000000 /* ActiveApplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActiveApplication.swift; sourceTree = "<group>"; };
+		2813EDA2AC06792900000000 /* ConfigFileWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigFileWatcher.swift; sourceTree = "<group>"; };
 		A0B1C2D3E4F5061728394A14 /* KDLConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KDLConfig.swift; sourceTree = "<group>"; };
 		A0B1C2D3E4F5061728394A12 /* KDL.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KDL.swift; sourceTree = "<group>"; };
 		A0B1C2D3E4F5061728394A0E /* KeySimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeySimulator.swift; sourceTree = "<group>"; };
@@ -147,6 +168,17 @@
 		6D9B9C002DBA000000000001 /* ConfigOutlineEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigOutlineEditorView.swift; sourceTree = "<group>"; };
 		6D9B9C032DBA000000000002 /* KeyCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCapture.swift; sourceTree = "<group>"; };
 		6D9B9C052DBA000000000003 /* ConfigEditorShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigEditorShared.swift; sourceTree = "<group>"; };
+		63575F9EEB2A3E9E4F9E26F6 /* Skin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Skin.swift; path = Skins/Skin.swift; sourceTree = "<group>"; };
+		48B8AE2F9E6FB8627F11C7B8 /* SkinLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SkinLibrary.swift; path = Skins/SkinLibrary.swift; sourceTree = "<group>"; };
+		A8E552B5D2BC4298F0675D7A /* SkinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SkinView.swift; path = Skins/SkinView.swift; sourceTree = "<group>"; };
+		62F0D728B16D0E4662CFB292 /* SkinWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SkinWindow.swift; path = Skins/SkinWindow.swift; sourceTree = "<group>"; };
+		B88EB8626EE7D2F3C89212CA /* ThemePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ThemePicker.swift; path = Settings/ThemePicker.swift; sourceTree = "<group>"; };
+		CA46B6E5A147A10023F7B4EB /* engine.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = engine.js; path = Skins/engine.js; sourceTree = "<group>"; };
+		798E892374E1AAF8B595DAF0 /* default.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = default.html; path = Skins/default.html; sourceTree = "<group>"; };
+		37423F3BD00F9EADFB351CEB /* skins */ = {isa = PBXFileReference; lastKnownFileType = folder; name = skins; path = skins; sourceTree = SOURCE_ROOT; };
+		154B0B0E448B296D14E33BA1 /* SkinTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkinTests.swift; sourceTree = "<group>"; };
+		B2A69959F7C35F1676E51ABA /* ThemeSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeSnapshotTests.swift; sourceTree = "<group>"; };
+		B28D165E6F32C28DCB699033 /* OpeningPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OpeningPane.swift; path = Settings/OpeningPane.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -228,6 +260,18 @@
 				42454DDA2D71CB39004E1374 /* ConfigValidator.swift */,
 				427C181B2BD314B500955B98 /* Constants.swift */,
 				A0B1C2D3E4F5061728394A02 /* GlobalShortcuts.swift */,
+				676557D4659CD5F400000000 /* ModifierTrigger.swift */,
+				B28D165E6F32C28DCB699033 /* OpeningPane.swift */,
+				37423F3BD00F9EADFB351CEB /* skins */,
+				798E892374E1AAF8B595DAF0 /* default.html */,
+				CA46B6E5A147A10023F7B4EB /* engine.js */,
+				B88EB8626EE7D2F3C89212CA /* ThemePicker.swift */,
+				62F0D728B16D0E4662CFB292 /* SkinWindow.swift */,
+				A8E552B5D2BC4298F0675D7A /* SkinView.swift */,
+				48B8AE2F9E6FB8627F11C7B8 /* SkinLibrary.swift */,
+				63575F9EEB2A3E9E4F9E26F6 /* Skin.swift */,
+				7CAD0C292E90351100000000 /* ActiveApplication.swift */,
+				2813EDA2AC06792900000000 /* ConfigFileWatcher.swift */,
 				A0B1C2D3E4F5061728394A14 /* KDLConfig.swift */,
 				A0B1C2D3E4F5061728394A12 /* KDL.swift */,
 				A0B1C2D3E4F5061728394A0E /* KeySimulator.swift */,
@@ -275,6 +319,10 @@
 				A0B1C2D3E4F5061728394A08 /* ControllerTests.swift */,
 				A0B1C2D3E4F5061728394A06 /* SettingsPaneSnapshotTests.swift */,
 				A0B1C2D3E4F5061728394A04 /* GlobalShortcutsTests.swift */,
+				3CADC566DFEDBA6200000000 /* ModifierTriggerTests.swift */,
+				B2A69959F7C35F1676E51ABA /* ThemeSnapshotTests.swift */,
+				154B0B0E448B296D14E33BA1 /* SkinTests.swift */,
+				438EAE463248DBD400000000 /* ConfigFileWatcherTests.swift */,
 				427C17FC2BD311B500955B98 /* UserConfigTests.swift */,
 				A01A01A01A01A01A01A02004 /* UsageStatisticsTests.swift */,
 			);
@@ -419,6 +467,9 @@
 				427C18352BD3232200955B98 /* Main.storyboard in Resources */,
 				427C17F22BD311B500955B98 /* Preview Assets.xcassets in Resources */,
 				427C17EF2BD311B500955B98 /* Assets.xcassets in Resources */,
+				D00F9EADFB351CEB16AF47FB /* skins in Resources */,
+				74E1AAF8B595DAF0547A7BCF /* default.html in Resources */,
+				A147A10023F7B4EBB119FC4B /* engine.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -475,6 +526,15 @@
 				606C56EF2DAB875A00198B9F /* Cheater.swift in Sources */,
 				427C181C2BD314B500955B98 /* Constants.swift in Sources */,
 				A0B1C2D3E4F5061728394A01 /* GlobalShortcuts.swift in Sources */,
+				1C7DF46A4B37A47A8A643993 /* ModifierTrigger.swift in Sources */,
+				6F32C28DCB699033B2264226 /* OpeningPane.swift in Sources */,
+				6EE7D2F3C89212CA65FAA0F9 /* ThemePicker.swift in Sources */,
+				B16D0E4662CFB29261ADEB6F /* SkinWindow.swift in Sources */,
+				D2BC4298F0675D7A9DB6F1AF /* SkinView.swift in Sources */,
+				9E6FB8627F11C7B863324541 /* SkinLibrary.swift in Sources */,
+				EB2A3E9E4F9E26F61FB5A4CE /* Skin.swift in Sources */,
+				A7B8485A1AC82FF8640D7635 /* ActiveApplication.swift in Sources */,
+				BBABC1DD4CDEC2EA83492350 /* ConfigFileWatcher.swift in Sources */,
 				A0B1C2D3E4F5061728394A13 /* KDLConfig.swift in Sources */,
 				A0B1C2D3E4F5061728394A11 /* KDL.swift in Sources */,
 				A0B1C2D3E4F5061728394A0D /* KeySimulator.swift in Sources */,
@@ -494,6 +554,10 @@
 				A0B1C2D3E4F5061728394A07 /* ControllerTests.swift in Sources */,
 				A0B1C2D3E4F5061728394A05 /* SettingsPaneSnapshotTests.swift in Sources */,
 				A0B1C2D3E4F5061728394A03 /* GlobalShortcutsTests.swift in Sources */,
+				7545D648D0BEFCC8700115D9 /* ModifierTriggerTests.swift in Sources */,
+				F7C35F1676E51ABA44DD98AD /* ThemeSnapshotTests.swift in Sources */,
+				448B296D14E33BA11BBEAEAF /* SkinTests.swift in Sources */,
+				11A082DC78F110DE4DF9AD1B /* ConfigFileWatcherTests.swift in Sources */,
 				427C17FD2BD311B500955B98 /* UserConfigTests.swift in Sources */,
 				A01A01A01A01A01A01A02003 /* UsageStatisticsTests.swift in Sources */,
 				4284834C2E813212009D7EEF /* KeyboardLayoutTests.swift in Sources */,

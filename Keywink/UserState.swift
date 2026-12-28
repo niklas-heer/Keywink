@@ -66,4 +66,23 @@ final class UserState: ObservableObject {
     navigationPath = [group]
     return true
   }
+
+  /// Opens the group at `path`, given as indices from the root.
+  @discardableResult
+  func open(path: [Int]) -> Bool {
+    var groups: [Group] = []
+    var actions = userConfig.root.actions
+    for index in path {
+      guard actions.indices.contains(index), case .group(let group) = actions[index] else {
+        return false
+      }
+      groups.append(group)
+      actions = group.actions
+    }
+    guard let last = groups.last else { return false }
+    isShowingRefreshState = false
+    display = last.key
+    navigationPath = groups
+    return true
+  }
 }

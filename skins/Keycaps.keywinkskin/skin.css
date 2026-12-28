@@ -1,0 +1,125 @@
+* { box-sizing: border-box }
+body { margin: 15px; color: #fffce9; font: 16px system-ui }
+main {
+  position: relative; border-radius: 22px; background: #222738; padding: 0 15px 16px;
+  box-shadow: inset 0 2px #4c5265, inset 0 -4px #131522, 0 4px 12px #11142866;
+}
+header, aside, li { display: flex; align-items: center; gap: 16px }
+header { height: 54px; padding: 0 7px }
+header b { max-width: 22%; font-size: 19px }
+header span { color: #c9cce0; font: 15px Menlo, monospace; max-width: 10% }
+header span, b, li span, li kbd { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+aside { margin-left: auto; font-size: 14px; white-space: nowrap }
+i { font-style: normal }
+i::before { content: ""; display: inline-block; margin-right: 7px; width: 11px; height: 11px; border-radius: 3px; background: #82efd8 }
+i + i::before { background: #ffbe67 }
+button { color: inherit; background: transparent; border: 0; font-size: 26px; cursor: pointer; padding: 0 3px }
+
+/* Four tracks to a letter key so Tab and Shift can offset their rows. */
+section {
+  display: grid; grid-template-columns: repeat(60, 1fr);
+  grid-template-rows: repeat(4, 73px) 50px;
+  border-radius: 12px; background: #131622; padding: 2px;
+}
+section div {
+  grid-column: span 4; margin: 3px 3px 8px; padding: 3px 1px; min-width: 0;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  background: linear-gradient(160deg, #454b61, #373e51);
+  color: #ced2e4; border-radius: 8px; text-align: center;
+  box-shadow: inset 0 1px 1px #ffffff42, 0 4px #292f41, 0 5px #090e19;
+}
+kbd { font: 650 15px/1.1 system-ui }
+section div.wide kbd, section div:not([data-kw-key]) kbd { font-size: 13px }
+section div[data-kw-key]:not(.wide) kbd { font-size: 20px; text-transform: uppercase }
+section [data-type] {
+  background: linear-gradient(#acfae5, #74e6d3); color: #13293a;
+  box-shadow: inset 0 0 0 2px #ffffff70, 0 4px #378781, 0 0 10px #52efc655; cursor: pointer;
+}
+section [data-type="group"] {
+  background: linear-gradient(#ffdd96, #ffae54);
+  box-shadow: inset 0 0 0 2px #ffffff70, 0 4px #ba632b, 0 0 10px #ffae5466;
+}
+section [data-type="group"] kbd::after, li[data-type="group"]::after { content: " ›" }
+section span {
+  width: 100%; font-size: 12.5px; font-weight: 580; letter-spacing: -.42px; margin-top: 3px;
+  line-height: 15px; overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+section span[data-empty] { display: none }
+section [data-type]:hover { background: #ffffec }
+/* The full name of a cropped shortcut appears above the keyboard. */
+section [data-type]:hover::after {
+  content: attr(aria-label); position: absolute; top: 8px; left: 38%; right: 29%;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden; pointer-events: none;
+  background: #222738; color: #fffce9; padding: 7px 0; font-size: 16px;
+}
+
+ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 54px; overflow: auto; margin: 0; padding: 0 }
+li { padding: 0 9px; gap: 10px; height: 27px; font-size: 15px; cursor: pointer }
+li:hover { background: #3a4155 }
+li kbd { color: #82efd8; max-width: 42% }
+li[data-type="group"] kbd { color: #ffbe67 }
+/* A capital letter in the extra list needs the Shift key. */
+li:is([data-key="A"], [data-key="B"], [data-key="C"], [data-key="D"], [data-key="E"], [data-key="F"],
+    [data-key="G"], [data-key="H"], [data-key="I"], [data-key="J"], [data-key="K"], [data-key="L"],
+    [data-key="M"], [data-key="N"], [data-key="O"], [data-key="P"], [data-key="Q"], [data-key="R"],
+    [data-key="S"], [data-key="T"], [data-key="U"], [data-key="V"], [data-key="W"], [data-key="X"],
+    [data-key="Y"], [data-key="Z"]) kbd::before { content: "⇧" }
+/* All bindings that aren't on this US keyboard stay in the scrollable list. */
+li[data-key="`"],
+li[data-key="1"],
+li[data-key="2"],
+li[data-key="3"],
+li[data-key="4"],
+li[data-key="5"],
+li[data-key="6"],
+li[data-key="7"],
+li[data-key="8"],
+li[data-key="9"],
+li[data-key="0"],
+li[data-key="-"],
+li[data-key="="],
+li[data-key="tab"],
+li[data-key="q"],
+li[data-key="w"],
+li[data-key="e"],
+li[data-key="r"],
+li[data-key="t"],
+li[data-key="y"],
+li[data-key="u"],
+li[data-key="i"],
+li[data-key="o"],
+li[data-key="p"],
+li[data-key="["],
+li[data-key="]"],
+li[data-key="\\"],
+li[data-key="a"],
+li[data-key="s"],
+li[data-key="d"],
+li[data-key="f"],
+li[data-key="g"],
+li[data-key="h"],
+li[data-key="j"],
+li[data-key="k"],
+li[data-key="l"],
+li[data-key=";"],
+li[data-key="'"],
+li[data-key="enter"],
+li[data-key="z"],
+li[data-key="x"],
+li[data-key="c"],
+li[data-key="v"],
+li[data-key="b"],
+li[data-key="n"],
+li[data-key="m"],
+li[data-key=","],
+li[data-key="."],
+li[data-key="/"],
+li[data-key="space"] { display: none }
+
+[data-kw-state="error"] main { outline: 3px solid #ff886d }
+[data-kw-state="error"] aside::before { content: "Unbound key"; color: #ffab90 }
+[data-kw-state="closing"] main { opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  [data-kw-state="closing"] main { transform: scale(.98); transition: opacity 100ms, transform 100ms }
+}

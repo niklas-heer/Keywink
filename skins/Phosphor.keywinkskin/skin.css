@@ -1,0 +1,53 @@
+* { box-sizing: border-box }
+body { margin: 15px; font: 17px Menlo, monospace; color: #a0ffb3; text-shadow: 0 0 6px #66fc9080 }
+main {
+  padding: 17px 17px 0; background: linear-gradient(160deg, #575956, #2d302f 52%, #232524);
+  border-radius: 40px; box-shadow: inset 1px 2px 2px #83857e, inset -2px -3px 1px #141617, 0 4px 10px #0006;
+}
+section {
+  position: relative; overflow: hidden; padding: 18px 26px 16px;
+  background: radial-gradient(ellipse, #11351e, #061c10 76%, #030c09);
+  border-radius: 11% / 13%;
+  box-shadow: 0 0 0 6px #191c19, 0 2px 0 6px #74766f, inset 0 2px 13px #000;
+}
+/* Curve the glass at the edges without distorting the letters. */
+section::after {
+  content: ""; pointer-events: none; position: absolute; inset: 0;
+  background: repeating-linear-gradient(#03170926 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 75% 38% at 27% -12%, #ddffe437, transparent),
+    radial-gradient(ellipse, transparent 70%, #02070450 100%);
+}
+header, footer, li, aside { display: flex; align-items: center }
+header { height: 39px; border-bottom: 1px dashed #65b779; padding-bottom: 9px }
+span, small, strong, kbd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+button { cursor: pointer; color: inherit; background: none; border: 0; font: inherit; text-shadow: inherit }
+header button { margin-right: 12px; padding: 1px 5px; border: 1px solid }
+[data-kw="path"][data-empty]::before { content: "Keywink" }
+[data-kw="sequence"], small { margin-left: auto; padding-left: 10px; font-size: 15px; max-width: 40% }
+ol { list-style: none; padding: 0; margin: 6px 0; max-height: 272px; overflow: auto; color-scheme: dark }
+li { height: 34px; padding-right: 5px; cursor: pointer }
+kbd {
+  flex: none; min-width: 3ch; max-width: 27%; text-align: center; margin-right: 16px;
+  font: bold 17px Menlo, monospace; color: #091a0a; background: #88fa9b; text-shadow: none;
+  box-shadow: 0 0 5px #57ff8870;
+}
+[data-type="group"] i::after { content: " DIR ›"; white-space: pre; font-size: 15px; font-style: normal }
+li:hover, header button:hover { color: #0b2414; background: #abffc2; text-shadow: none }
+footer { height: 38px; padding-top: 9px; gap: 9px; border-top: 1px dashed #65b779; color: #ceffcf }
+footer i { width: .62em; height: 1.1em; background: currentColor; box-shadow: 0 0 6px #a0ffb3 }
+footer small, footer i, header strong:first-of-type { flex: none }
+footer small::after { content: " keys" }
+aside { height: 42px; gap: 18px; padding: 4px 15px 0; color: #c3c5b9; text-shadow: 0 1px #111; font: bold 11px system-ui; letter-spacing: 3px }
+aside i { flex: 1; background: repeating-linear-gradient(90deg, #191a19 0 3px, #585956 3px 4px, transparent 4px 7px); height: 10px }
+aside button { font: 17px system-ui; color: #9cffa8; text-shadow: 0 0 7px #80f093; padding: 0 2px }
+[data-kw-state="error"] footer { color: #ffd785 }
+[data-kw-state="error"] footer span { display: none }
+[data-kw-state="error"] footer::before { content: "? Unbound key" }
+[data-kw-state="error"] footer b { display: none }
+[data-kw-state="closing"] main { opacity: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes blink { 65% { opacity: .15 } }
+  footer i { animation: blink 1.2s steps(1) infinite }
+  [data-kw-state="closing"] main { transition: opacity 100ms }
+  [data-kw-state="closing"] section { transform: scaleY(.01); transition: transform 90ms }
+}

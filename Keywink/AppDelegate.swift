@@ -24,6 +24,11 @@ class AppDelegate: NSObject, NSApplicationDelegate,
   private var updaterController: SPUStandardUpdaterController?
   private var rootObservation: AnyCancellable?
   private var registeredGroupKeys: Set<String> = []
+  private var registeredShortcuts: [GlobalShortcuts.Configured] = []
+  private var shortcutTasks: [Task<Void, Never>] = []
+  private var modifierTrigger: ModifierTrigger?
+  /// URLs that launched Keywink arrive before it is ready to handle them.
+  private var pendingURLs: [URL] = []
 
   lazy var settingsWindowController = SettingsWindowController(
     panes: [
@@ -32,6 +37,11 @@ class AppDelegate: NSObject, NSApplicationDelegate,
         toolbarIcon: NSImage(named: NSImage.preferencesGeneralName)!,
         contentView: { GeneralPane().environmentObject(self.config) }
       ),
+      Settings.Pane(
+        identifier: .opening, title: "Opening",
+        toolbarIcon: NSImage(
+          systemSymbolName: "keyboard", accessibilityDescription: "Opening")!,
+        contentView: { OpeningPane() }),
       Settings.Pane(
         identifier: .advanced, title: "Advanced",
         toolbarIcon: NSImage(named: NSImage.advancedName)!,
@@ -63,7 +73,9 @@ class AppDelegate: NSObject, NSApplicationDelegate,
 
     NSApp.mainMenu = MainMenu()
 
+    _ = ActiveApplication.shared
     config.ensureAndLoad()
+    config.startWatching()
     state = UserState(userConfig: config)
     controller = Controller(userState: state, userConfig: config)
 
@@ -110,6 +122,44 @@ class AppDelegate: NSObject, NSApplicationDelegate,
 
     registerGlobalShortcuts()
     observeGroupShortcutChanges()
+
+    Task { @MainActor in
+      for await key in Defaults.updates(.modifierTrigger) {
+        self.modifierTrigger?.stop()
+        self.modifierTrigger = ModifierTrigger(key: key) { outcome in
+          self.handleModifierTrigger(outcome)
+        }
+      }
+    }
+    Task { @MainActor in
+      for await _ in Defaults.updates(.configDir, initial: false) {
+        self.config.directoryDidChange()
+      }
+    }
+
+    let urls = pendingURLs
+    pendingURLs = []
+    urls.forEach(handleURL)
+  }
+
+  private func handleModifierTrigger(_ outcome: ModifierTriggerState.Outcome) {
+    switch outcome {
+    case .open: activate()
+    case .close: if controller.window.isVisible { hide() }
+    case .none: break
+    }
+  }
+
+  /// Opening Keywink again, for example from Finder, Spotlight, or `open -a Keywink`, shows
+  /// the guide. That also helps when the menu bar item is hidden.
+  func applicationShouldHandleReopen(
+    _ sender: NSApplication, hasVisibleWindows: Bool
+  ) -> Bool {
+    guard controller != nil,
+      !sender.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) })
+    else { return true }
+    show()
+    return false
   }
 
   func activate() {
@@ -146,6 +196,20 @@ class AppDelegate: NSObject, NSApplicationDelegate,
       self.controller.repeatLastAction()
     }
 
+    KeyboardShortcuts.onKeyDown(for: .openCurrentAppGroup) {
+      self.controller.openCurrentAppGroup()
+    }
+
+    for task in shortcutTasks { task.cancel() }
+    registeredShortcuts = GlobalShortcuts.configured(in: config.root)
+    shortcutTasks = registeredShortcuts.map { item in
+      Task { @MainActor [weak self] in
+        for await _ in KeyboardShortcuts.events(.keyDown, for: item.shortcut) {
+          self?.controller.trigger(at: item.path)
+        }
+      }
+    }
+
     let groupKeys = GlobalShortcuts.activeGroupKeys(
       in: config.root, stored: Defaults[.groupShortcuts])
     registeredGroupKeys = groupKeys
@@ -154,7 +218,9 @@ class AppDelegate: NSObject, NSApplicationDelegate,
         self.controller.openRootGroup(for: groupKey)
       }
     }
-    if groupKeys.isEmpty && !KeyboardShortcuts.isEnabled(for: .activate) {
+    if groupKeys.isEmpty && registeredShortcuts.isEmpty && Defaults[.modifierTrigger] == .off
+      && !KeyboardShortcuts.isEnabled(for: .activate)
+    {
       showSettings()
     }
   }
@@ -169,7 +235,9 @@ class AppDelegate: NSObject, NSApplicationDelegate,
           guard let self else { return }
           let groupKeys = GlobalShortcuts.activeGroupKeys(
             in: self.config.root, stored: Defaults[.groupShortcuts])
-          if groupKeys != self.registeredGroupKeys {
+          if groupKeys != self.registeredGroupKeys
+            || GlobalShortcuts.configured(in: self.config.root) != self.registeredShortcuts
+          {
             self.registerGlobalShortcuts()
           }
         }
@@ -267,9 +335,11 @@ class AppDelegate: NSObject, NSApplicationDelegate,
   // MARK: - URL Scheme Handling
 
   func application(_ application: NSApplication, open urls: [URL]) {
-    for url in urls {
-      handleURL(url)
+    guard controller != nil else {
+      pendingURLs += urls
+      return
     }
+    urls.forEach(handleURL)
   }
 
   private func handleURL(_ url: URL) {
@@ -292,6 +362,8 @@ class AppDelegate: NSObject, NSApplicationDelegate,
       state.clear()
     case .repeatLastAction:
       controller.repeatLastAction()
+    case .openCurrentAppGroup:
+      controller.openCurrentAppGroup()
     case .navigate(let keys, let execute):
       show()
       processKeys(keys, execute: execute)
@@ -303,20 +375,10 @@ class AppDelegate: NSObject, NSApplicationDelegate,
   }
 
   private func processKeys(_ keys: [String], execute: Bool = true) {
-    guard !keys.isEmpty else { return }
-
-    controller.handleKey(keys[0], execute: execute)
-
-    if keys.count > 1 {
-      let remainingKeys = Array(keys.dropFirst())
-
-      var delayMs = 100
-      for key in remainingKeys {
-        delay(delayMs) { [weak self] in
-          self?.controller.handleKey(key, execute: execute)
-        }
-        delayMs += 100
-      }
+    for key in keys {
+      // Stop after an action has run; the remaining keys have nothing to act on.
+      guard controller.window.isVisible else { return }
+      controller.handleKey(key, execute: execute)
     }
   }
 
