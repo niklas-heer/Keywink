@@ -180,7 +180,12 @@ async function skins(browser) {
   const names = await page.locator("[data-skin]").allInnerTexts();
   assert.deepEqual(names, ["Amplitude", "Cable Car", "Phosphor", "Keycaps"]);
   for (const name of names) {
-    await page.click('[data-skin="' + name.toLowerCase().replace(" ", "-") + '"]');
+    const slug = name.toLowerCase().replace(" ", "-");
+    await page.click('[data-skin="' + slug + '"]');
+    await page.waitForFunction((slug) => {
+      const page = document.querySelector("#skin-stage iframe").contentDocument;
+      return page?.location.pathname === "/skins/" + slug + "/" && page.documentElement?.dataset.ready !== undefined;
+    }, slug);
     await frame.locator('[data-key="o"]').first().click();
     await notice("Open · Backspace");
     await page.keyboard.press("t");

@@ -14,6 +14,7 @@ function fit() {
 }
 
 function show(button) {
+  if (button.getAttribute("aria-pressed") === "true" && frame.src) return;
   for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
   Object.assign(frame.dataset, { width: button.dataset.width, height: button.dataset.height });
   frame.title = button.textContent + " skin. Keyboard shortcuts work here.";
