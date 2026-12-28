@@ -3,10 +3,10 @@ schema_version = 1
 id = "01M2XHZ78DVSXTY5Z2SJHR9GV2"
 title = "Pin the upstream shortcut-recorder compatibility fix"
 date = "2026-09-19"
-status = "accepted"
+status = "superseded"
 tags = ["shell"]
 supersedes = []
-superseded_by = []
+superseded_by = ["01MAXDDMF630W2TAPEEQH75EY1"]
 depends_on = []
 related_to = []
 +++

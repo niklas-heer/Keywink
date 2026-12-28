@@ -793,7 +793,7 @@
 			repositoryURL = "https://github.com/sparkle-project/Sparkle";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 2.6.4;
+				minimumVersion = 2.11.1;
 			};
 		};
 		4279AFEB2C6A175500952A83 /* XCRemoteSwiftPackageReference "LaunchAtLogin-Modern" */ = {
@@ -808,8 +808,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts";
 			requirement = {
-				kind = revision;
-				revision = b90d44a5809b4657cdf8bf3ee4d73a0a24c7d79f;
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.1.0;
 			};
 		};
 		427C18182BD3123C00955B98 /* XCRemoteSwiftPackageReference "Defaults" */ = {
