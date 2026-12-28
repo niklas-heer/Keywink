@@ -39,6 +39,15 @@ TEST_RUNNER_KEYWINK_SNAPSHOT_DIR="$PWD/build/snapshots" xcodebuild test \
   && ls build/snapshots
 '''
 
+[tasks.update]
+description = "Update every Swift package to its newest compatible release"
+run = '''
+rm -f "Keywink.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+rm -f build/SourcePackages/workspace-state.json
+xcodebuild -resolvePackageDependencies -project "Keywink.xcodeproj" -scheme "Keywink" -derivedDataPath build
+git diff --stat -- Keywink.xcodeproj
+'''
+
 [tasks.format]
 description = "Format Swift sources in place"
 run = '''
